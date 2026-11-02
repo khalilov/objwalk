@@ -1,83 +1,94 @@
+import { walkArrayValues } from './helpers/walkArrayValues'
+import { walkArray } from './helpers/walkArray'
 import { createPath } from './helpers/createPath'
 import { isWalkable } from './helpers/isWalkable'
 import { type WalkKey } from './types'
 
-export type EachCallback<TKey extends WalkKey | undefined = WalkKey, TValue = any> = (
+export type EachCallback<
+  TKey extends WalkKey | undefined = WalkKey,
+  TValue = any,
+  TMetadata extends boolean = true
+> = (
   key: TKey,
   value: TValue,
-  path: string,
-  segments: WalkKey[]
+  ...metadata: TMetadata extends true ? [path: string, segments: WalkKey[]] : []
 ) => unknown
 
-export type EachEntry = {
+export type EachEntry<TMetadata extends boolean = true> = {
   key: WalkKey | undefined
   value: any
-  path: string
-  segments: WalkKey[]
-}
+} & (TMetadata extends true ? { path: string; segments: WalkKey[] } : {})
 
-export type EachOptions = {
+export type EachOptions<TMetadata extends boolean = true> = {
+  metadata?: TMetadata
   root?: boolean
-  descend?: (entry: EachEntry) => boolean
   shallow?: boolean
-}
+  descend?: (entry: EachEntry<TMetadata>) => boolean
+} & (TMetadata extends true ? { metadata?: true } : { metadata: false })
 
 type DictionaryValue<TData> = TData extends unknown ? TData[keyof TData] : never
 
 type Each = {
-  <TData extends readonly unknown[]>(
+  <TData extends readonly unknown[], TMetadata extends boolean = true>(
     data: TData,
-    callback: EachCallback<number, TData[number]>,
-    options: EachOptions & { shallow: true; root?: false }
+    callback: EachCallback<number, TData[number], TMetadata>,
+    options: EachOptions<TMetadata> & { shallow: true; root?: false }
   ): void
-  <TData extends Record<string, unknown>>(
+  <TData extends Record<string, unknown>, TMetadata extends boolean = true>(
     data: TData,
-    callback: EachCallback<string, DictionaryValue<TData>>,
-    options: EachOptions & { shallow: true; root?: false }
+    callback: EachCallback<string, DictionaryValue<TData>, TMetadata>,
+    options: EachOptions<TMetadata> & { shallow: true; root?: false }
   ): void
-  <TData extends readonly unknown[]>(
+  <TData extends readonly unknown[], TMetadata extends boolean = true>(
     data: TData,
-    callback: EachCallback<number | undefined, TData[number] | TData>,
-    options: EachOptions & { shallow: true }
+    callback: EachCallback<number | undefined, TData[number] | TData, TMetadata>,
+    options: EachOptions<TMetadata> & { shallow: true }
   ): void
-  <TData extends Record<string, unknown>>(
+  <TData extends Record<string, unknown>, TMetadata extends boolean = true>(
     data: TData,
-    callback: EachCallback<string | undefined, DictionaryValue<TData> | TData>,
-    options: EachOptions & { shallow: true }
+    callback: EachCallback<string | undefined, DictionaryValue<TData> | TData, TMetadata>,
+    options: EachOptions<TMetadata> & { shallow: true }
   ): void
-  (data: any, callback: EachCallback, options?: EachOptions & { root?: false }): void
-  (data: any, callback: EachCallback<WalkKey | undefined>, options: EachOptions): void
+  <TMetadata extends boolean = true>(data: any, callback: EachCallback<WalkKey, any, TMetadata>, options?: EachOptions<TMetadata> & { root?: false }): void
+  <TMetadata extends boolean = true>(data: any, callback: EachCallback<WalkKey | undefined, any, TMetadata>, options: EachOptions<TMetadata>): void
 }
 
 export const each: Each = (
   data: any,
-  callback: EachCallback<any>,
-  { root = false, descend, shallow = false }: EachOptions = {}
+  callback: (...args: any[]) => unknown,
+  { root = false, descend, shallow = false, metadata }: EachOptions | EachOptions<false> = {}
 ): void => {
-  const walk = (value: any, path: string, segments: WalkKey[], key: WalkKey | undefined): boolean => {
-    const proceed = segments.length > 0 || root
-      ? callback(key, value, path, [...segments]) !== false
-      : true
+  if (metadata === false) {
+    if (shallow === true) {
+      const proceed = root ? callback(undefined, data) !== false : true
+
+      if (
+        proceed && isWalkable(data) &&
+        (descend === undefined || descend({ key: undefined, value: data }))
+      ) {
+        if (Array.isArray(data)) {
+          data.every((value, key) => callback(key, value) !== false)
+        } else {
+          Object.keys(data).every((key) => callback(key, data[key]) !== false)
+        }
+      }
+    } else {
+      walkArrayValues(data, callback, root, descend)
+    }
+  } else if (shallow === true) {
+    const proceed = root ? callback(undefined, data, '', []) !== false : true
 
     if (
-      proceed &&
-      (segments.length === 0 || shallow === false) &&
-      isWalkable(value) &&
-      (descend === undefined || descend({ key, value, path, segments: [...segments] }))
+      proceed && isWalkable(data) &&
+      (descend === undefined || descend({ key: undefined, value: data, path: '', segments: [] }))
     ) {
-      if (Array.isArray(value)) {
-        return value.every((item, index) =>
-          walk(item, createPath(path, index, true), [...segments, index], index)
-        )
+      if (Array.isArray(data)) {
+        data.every((value, key) => callback(key, value, createPath('', key, true), [key]) !== false)
+      } else {
+        Object.keys(data).every((key) => callback(key, data[key], createPath('', key, false), [key]) !== false)
       }
-
-      return Object.keys(value).every((childKey) =>
-        walk(value[childKey], createPath(path, childKey, false), [...segments, childKey], childKey)
-      )
     }
-
-    return proceed
+  } else {
+    walkArray(data, callback, root, descend)
   }
-
-  walk(data, '', [], undefined)
 }

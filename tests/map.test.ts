@@ -202,6 +202,10 @@ describe('map', () => {
     expect(result).not.toBe(data)
     expect(result.user).toBe(data.user)
     expect(descended).toEqual([''])
+    expect(map(data, () => false, { shallow: true })).toEqual({ user: false })
+    expect(map([1, 2], () => false, { shallow: true })).toEqual([false, false])
+    expect(map(data, () => { throw new Error('Pruned') }, { shallow: true, descend: () => false })).toEqual({})
+    expect(map([1, 2], () => { throw new Error('Pruned') }, { shallow: true, descend: () => false })).toEqual([])
   })
 
   it('supports cyclic branches when pruning prevents traversal', () => {
@@ -212,7 +216,7 @@ describe('map', () => {
     expect(map(data, (key) => key, { shallow: true })).toEqual({ self: 'self' })
   })
 
-  it('preserves array length and absent slots', () => {
+  it.each([false, true])('preserves array length and absent slots (shallow=%s)', (shallow) => {
     const data = Array<number>(3)
     const visited: WalkKey[] = []
 
@@ -222,7 +226,7 @@ describe('map', () => {
       visited.push(key)
 
       return value * 2
-    })
+    }, { shallow })
 
     expect(result).toStrictEqual([, 4, ,])
     expect(result).toHaveLength(3)
@@ -231,12 +235,12 @@ describe('map', () => {
     expect(visited).toEqual([1])
   })
 
-  it('preserves literal keys without interpreting them as paths', () => {
+  it.each([false, true])('preserves literal keys without interpreting them as paths (shallow=%s)', (shallow) => {
     const data = Object.defineProperty({ 'a.b': 1, '': 2 }, '__proto__', {
       value: 3,
       enumerable: true,
     })
-    const result = map(data, (_key, value) => value * 2)
+    const result = map(data, (_key, value) => value * 2, { shallow })
 
     expect(Object.keys(result)).toEqual(['a.b', '', '__proto__'])
     expect(result['a.b']).toBe(2)
@@ -244,6 +248,58 @@ describe('map', () => {
     expect(Object.hasOwn(result, '__proto__')).toBe(true)
     expect(result['__proto__']).toBe(6)
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it.each([false, true])('preserves array visitation when callbacks mutate slots (shallow=%s)', (shallow) => {
+    const data = [1, , 3]
+    const prototype = Object.create(Array.prototype)
+    const visited: WalkKey[] = []
+
+    let result: number[]
+
+    prototype[1] = 2
+    Object.setPrototypeOf(data, prototype)
+    result = map(data, (key, value) => {
+      visited.push(key)
+      if (key === 0) {
+        delete data[2]
+        data.push(4)
+      }
+
+      return value * 10
+    }, { shallow })
+
+    expect(visited).toEqual([0, 1])
+    expect(result).toStrictEqual([10, 20, ,])
+    expect(result).toHaveLength(3)
+    expect(Object.hasOwn(result, 1)).toBe(true)
+    expect(Object.hasOwn(result, 2)).toBe(false)
+  })
+
+  it('reads nested getters and maps children before subsequent siblings', () => {
+    const events: string[] = []
+    const child = Object.defineProperty({}, 'value', {
+      enumerable: true,
+      get: () => {
+        events.push('get:child.value')
+
+        return 1
+      },
+    })
+    const data = Object.defineProperties({}, {
+      child: { enumerable: true, get: () => { events.push('get:child'); return child } },
+      later: { enumerable: true, get: () => { events.push('get:later'); return 2 } },
+    })
+    const result = map(data, (_key, value, path) => {
+      events.push(`map:${path}`)
+
+      return value
+    })
+
+    expect(result).toEqual({ child: { value: 1 }, later: 2 })
+    expect(events).toEqual([
+      'get:child', 'get:child.value', 'map:child.value', 'map:child', 'get:later', 'map:later',
+    ])
   })
 
   it('maps own dictionary entries without copying its prototype', () => {

@@ -1,6 +1,6 @@
-import { each, type EachOptions } from './each'
+import { type EachOptions } from './each'
 import { createPath } from './helpers/createPath'
-import { isPlainObject } from './helpers/isPlainObject'
+import { walkMap } from './helpers/walkMap'
 import { type WalkKey } from './types'
 
 export type MapCallback<TResult = unknown, TKey extends WalkKey = WalkKey, TValue = any> = (
@@ -39,32 +39,39 @@ export const map: Map = (
   callback: MapCallback<any, any>,
   { descend, shallow = false }: MapOptions = {}
 ) => {
-  const walk = (value: any, key: WalkKey | undefined, path: string, segments: WalkKey[]): any => {
-    const root = key === undefined
-    let mapped = root ? (Array.isArray(value) ? [] : {}) : value
+  if (shallow === true) {
+    const isArray = Array.isArray(data)
+    let mapped: any = isArray ? [] : {}
 
-    if (
-      (root || Array.isArray(value) || isPlainObject(value)) &&
-      (root || shallow === false) &&
-      (descend === undefined || descend({ key, value, path, segments: [...segments] }))
-    ) {
-      mapped = Array.isArray(value) ? Array(value.length) : {}
-      each(value, (key, value) => {
-        const childPath = createPath(path, key, Array.isArray(mapped))
-        const childSegments = [...segments, key]
-        const result = walk(value, key, childPath, childSegments)
+    if (descend === undefined || descend({ key: undefined, value: data, path: '', segments: [] })) {
+      mapped = isArray ? Array(data.length) : {}
+      if (Array.isArray(data)) {
+        data.every((value, key) => {
+          Object.defineProperty(mapped, key, {
+            value: callback(key, value, createPath('', key, true)),
+            writable: true,
+            enumerable: true,
+            configurable: true,
+          })
 
-        Object.defineProperty(mapped, key, {
-          value: result,
-          writable: true,
-          enumerable: true,
-          configurable: true,
+          return true
         })
-      }, { shallow: true })
+      } else {
+        Object.keys(data).every((key) => {
+          Object.defineProperty(mapped, key, {
+            value: callback(key, Reflect.get(data, key), createPath('', key, false)),
+            writable: true,
+            enumerable: true,
+            configurable: true,
+          })
+
+          return true
+        })
+      }
     }
 
-    return key !== undefined ? callback(key, mapped, path) : mapped
+    return mapped
   }
 
-  return walk(data, undefined, '', [])
+  return walkMap(data, callback, descend)
 }

@@ -1,3 +1,5 @@
+export { config } from './config'
+export { type ObjwalkConfig } from './settings'
 export { type DiffOperation, type ParseOptions, type PickOptions, type StringifyOptions, type WalkKey } from './types'
 export { each, type EachCallback, type EachEntry, type EachOptions } from './each'
 export { extract, type ExtractMapping } from './extract'

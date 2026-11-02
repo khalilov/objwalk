@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createPath } from '../../src/helpers'
+import { createPath } from '../../src/helpers/createPath'
 
 describe('createPath', () => {
   it('creates object paths', () => {

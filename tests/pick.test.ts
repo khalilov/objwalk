@@ -10,7 +10,12 @@ const data = {
 
 describe('pick', () => {
   it('reads a nested object path', () => {
-    expect(pick(data, 'user.name')).toBe('Ada')
+    const source = { user: { name: 'Ada' } }
+
+    expect(pick(source, 'user.name')).toBe('Ada')
+    source.user = { name: 'Grace' }
+    expect(pick(source, 'user.name')).toBe('Grace')
+    expect(pick({ user: { name: 'Lin' } }, 'user.name')).toBe('Lin')
   })
 
   it('reads a single array segment', () => {
@@ -34,6 +39,10 @@ describe('pick', () => {
   })
 
   it('keeps selected key syntax working', () => {
+    const selected = pick(data, 'user.{name,email}')
+
+    selected.name = 'Changed'
+    delete selected.email
     expect(pick(data, 'user.{name,email}')).toEqual({ name: 'Ada', email: 'ada@example.com' })
   })
 
@@ -53,9 +62,17 @@ describe('pick', () => {
 
     expect(pick(inherited, 'name', { inherited: false })).toBe('Ada')
     expect(pick(inherited, 'role', { inherited: false })).toBeUndefined()
+    expect(pick(inherited, 'role')).toBe('admin')
+    expect(pick(inherited, 'role', { inherited: false })).toBeUndefined()
   })
 
   it('ignores configured keys in every path segment', () => {
+    const ignore = ['name']
+
+    expect(pick(data, 'user.name', { ignore })).toBeUndefined()
+    ignore[0] = 'role'
+    expect(pick(data, 'user.name', { ignore })).toBe('Ada')
+    expect(pick(data, 'user.name')).toBe('Ada')
     expect(pick(data, 'user.name', { ignore: ['user'] })).toBeUndefined()
     expect(pick(data, 'user.name', { ignore: ['name'] })).toBeUndefined()
   })

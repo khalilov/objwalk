@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0]
+
+### Added
+
+- `each` supports `metadata: false` to skip path and segment construction.
+  Callbacks receive only key/value; `descend` receives only `{ key, value }`
+  and retains pruning behavior. Metadata remains enabled by default.
+- Metadata-aware type parameters in `EachCallback`, `EachEntry`, and `EachOptions`,
+  preserving existing generic arguments and supporting dynamic metadata flags.
+- `config` and the public `ObjwalkConfig` type configure both FIFO path caches
+  through `paths.cache`: a positive safe integer sets each cache's limit
+  (1024 by default), and `null` disables cache reads and writes. Settings are
+  shared through `globalThis.objwalk`; cache contents remain private to each
+  package instance. Changing configuration does not clear cached entries.
+
+### Changed
+
+- Cache parsed `pick` selections and read-path segments without caching source
+  values or options. Prepared read paths are also reused by `equally`, `flush`,
+  and reads through `pick` in `extract`.
+- Use direct shallow traversal in `each` and `map`, reduce deep `each` segment
+  copying, and remove the intermediate `each` traversal from deep `map`.
+  Existing stopping, pruning, sparse-array, and literal-key behavior is preserved.
+
 ## [1.9.0]
 
 ### Added

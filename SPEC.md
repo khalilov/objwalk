@@ -37,6 +37,7 @@ type DiffOperation =
 | `diff(first, last)` | `DiffOperation[]` | Does not assign to inputs; operation values retain references |
 | `parse(raw, options?)` | `unknown` | Ready objects and arrays retain their references |
 | `stringify(value, options?)` | `string \| undefined` | Uses native JSON serialization |
+| `config(options)` | `undefined` | Updates shared settings; does not clear caches |
 
 `pick`, `set`, and `flush` use `{}` when their `data` argument is `undefined`.
 `set` and `flush` still require the path argument. `pick` defaults its path to `''`.
@@ -163,25 +164,27 @@ does not provide an independent deep snapshot.
 ## each
 
 ```ts
-type EachCallback<TKey extends WalkKey | undefined = WalkKey, TValue = any> = (
+type EachCallback<
+  TKey extends WalkKey | undefined = WalkKey,
+  TValue = any,
+  TMetadata extends boolean = true
+> = (
   key: TKey,
   value: TValue,
-  path: string,
-  segments: WalkKey[]
+  ...metadata: TMetadata extends true ? [path: string, segments: WalkKey[]] : []
 ) => unknown
 
-type EachEntry = {
+type EachEntry<TMetadata extends boolean = true> = {
   key: WalkKey | undefined
   value: any
-  path: string
-  segments: WalkKey[]
-}
+} & (TMetadata extends true ? { path: string; segments: WalkKey[] } : {})
 
-type EachOptions = {
+type EachOptions<TMetadata extends boolean = true> = {
+  metadata?: TMetadata
   root?: boolean
-  descend?: (entry: EachEntry) => boolean
   shallow?: boolean
-}
+  descend?: (entry: EachEntry<TMetadata>) => boolean
+} & (TMetadata extends true ? { metadata?: true } : { metadata: false })
 ```
 
 `each(data, callback, options?)` walks objects and arrays depth first, visiting a
@@ -231,12 +234,62 @@ defaults to `any` to preserve existing callback type declarations.
 `EachEntry.value` in `descend` remains general because the predicate can see
 different container levels, including the root.
 
+`metadata` defaults to `true`. With literal `metadata: false`, callbacks receive
+exactly two arguments, `(key, value)`, and `descend` receives only `{ key, value }`.
+Neither paths nor segment arrays are constructed. Callback stopping, root visits,
+shallow limits, enumeration and pruning remain unchanged. A root key is still
+`undefined`. Path-based pruning requires metadata to remain enabled.
+
+`EachCallback<TKey, TValue, TMetadata>`, `EachEntry<TMetadata>` and
+`EachOptions<TMetadata>` default `TMetadata` to `true` for existing declarations.
+Use `false` for explicitly typed metadata-free calls and `boolean` for a dynamic
+flag. Dynamic callbacks must handle either no metadata arguments or the complete
+`[path, segments]` tuple; predicates must narrow the entry before reading metadata.
+The existing shallow key/value inference also applies without metadata.
+
 Object keys are collected when entering a container; values are read as visited.
 For arrays, native iteration captures the starting length: appended slots beyond
 that length are not visited. Callback and `descend` receive separate copies of
 `segments`; modifying those copies does not change traversal paths. `value` remains
 the original value. Cycles are not detected. Separate and nested invocations do
 not share stop state.
+
+### Walking without metadata
+
+Disable metadata when filtering and processing depend only on keys or values:
+
+```ts
+import { each, type EachOptions, type WalkKey } from 'objwalk'
+
+const skipped = { secret: 'hidden' }
+const data = { keep: { count: 2 }, skip: skipped }
+const visited: Array<WalkKey | undefined> = []
+const options: EachOptions<false> = {
+  metadata: false,
+  root: true,
+  descend: ({ value }) => value !== skipped,
+}
+
+each(data, (key) => {
+  visited.push(key)
+}, options)
+// visited: [undefined, 'keep', 'count', 'skip']
+```
+
+The root callback runs first. The skipped container itself is visited, but its
+`secret` property is not read. Returning `false` from a callback would instead
+stop all remaining visits before evaluating that container's `descend`.
+Adding `shallow: true` limits visits to the root and its immediate entries, with
+`descend` evaluated only for the root. A primitive root is visited only with
+`root: true`, still using exactly `(undefined, value)`.
+
+Neither callback nor predicate receives placeholder metadata fields: there are
+exactly two callback arguments and no `path`/`segments` properties on the entry.
+TypeScript rejects callbacks requiring a path and access to missing entry fields.
+For a dynamic metadata flag, use `EachOptions<boolean>` and handle the optional
+metadata tuple or narrow the predicate entry with `'path' in entry`.
+Filters that distinguish the same key at different locations require metadata.
+Disabling it does not disable pruning, add cycle detection, or affect `map`.
 
 ## map
 
@@ -471,3 +524,61 @@ domain-shape validation.
 `npm test` type-checks source and tests through `tsconfig.test.json`, then runs
 Vitest. This includes compile-time `expectTypeOf` assertions. `npm run build` generates ESM,
 CommonJS, and declarations; `npm run pack:check` inspects the npm package contents.
+
+## config
+
+```ts
+type ObjwalkConfig = {
+  paths: {
+    cache: number | null
+  }
+}
+
+config(options: ObjwalkConfig): void
+```
+
+`config({ paths: { cache } })` sets the maximum entry count of each of the two
+private FIFO caches: `pick` selections, keyed by the original path, and prepared
+read segments, keyed by the cleaned path. Both default to 1024 entries. A cache
+hit does not refresh insertion order. The read-segment cache also serves selected
+paths in `equally`, parent reads in `flush`, and reads through `pick` in `extract`.
+`set` and extract's `[n]` mapping syntax retain their own parsing semantics.
+
+The argument must contain `paths.cache`. A positive safe integer enables caching;
+`null` disables cache reads and writes, parsing paths on every call. Zero,
+negative or fractional numbers, `NaN`, infinities and other invalid values throw
+`RangeError` without changing the setting. There is no unlimited mode.
+
+Changing configuration does not clear either cache. Disabled caches retain their
+existing entries, which can be reused when a numeric limit is restored. Reducing
+the limit trims each cache before its next insertion; hits alone do not trim it.
+Increasing the limit preserves existing entries.
+
+Settings live in `globalThis.objwalk` (`window.objwalk` in browsers). Package
+instances in the same JavaScript realm reuse that object, but maintain separate
+private caches. Separate realms, including workers, have separate settings.
+Use `config` to update the settings rather than replacing the global object.
+
+Caches store only parsed path descriptions, never sources, returned values or
+read options. Source mutations and the current `inherited`/`ignore` options are
+observed on every read; getters and proxy errors retain their usual behavior.
+An empty read path still returns the source without preparing read segments.
+
+For a bounded set of frequently reused paths, choose a limit large enough to
+retain that set. Cycling through more distinct paths than the limit can cause
+continuous eviction and cost more than disabled caching. Larger limits retain
+more memory; entries vary in size with path length and segment count.
+
+```ts
+import { config, pick } from 'objwalk'
+
+const data = { user: { name: 'Ada' } }
+
+config({ paths: { cache: 4096 } })
+pick(data, 'user.name') // Prepare and cache the path
+pick(data, 'user.name') // Reuse the parsed path, read the current value
+config({ paths: { cache: null } })
+pick(data, 'user.name') // Parse again; do not read or update the caches
+config({ paths: { cache: 4096 } })
+pick(data, 'user.name') // Previously cached descriptions can be reused
+```

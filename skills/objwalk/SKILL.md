@@ -110,6 +110,14 @@ only at the shallow root. Callback `false` still stops the entire traversal.
 to `any` for existing explicit callback declarations. Dynamic shallow flags and
 unknown inputs retain general callback types.
 
+Use `{ metadata: false }` when the callback only needs key/value. This skips
+constructing paths and segments in both deep and shallow walks. The callback
+receives exactly two arguments; `descend` still runs but receives only
+`{ key, value }`. Metadata defaults to true. Do not disable it for path-based
+pruning. Explicit types accept `EachCallback<TKey, TValue, false>`,
+`EachEntry<false>` and `EachOptions<false>`; use `boolean` for dynamic flags and
+handle absent metadata. Existing generic arguments keep their defaults.
+
 `descend` is called only for containers, after their callback, and returning false
 skips their children. It also runs for a root container excluded from callbacks.
 For example, `descend: ({ value }) => Array.isArray(value) === false` visits arrays
@@ -204,3 +212,18 @@ return type of `string | undefined`.
 Full usage: [README](../../README.md). Edge cases: [specification](../../SPEC.md).
 In a consumer project, read the installed
 package's README and declarations when checking the available version's API.
+
+## Path cache configuration
+
+Use `config({ paths: { cache: 4096 } })` to set the maximum entries in each of
+the two private FIFO path caches; the default is 1024. Use `cache: null` to bypass
+both caches. Only positive safe integers and null are accepted; invalid limits
+throw `RangeError`. Configuration does not clear entries; disabling retains them,
+and reducing a limit trims each cache on its next insertion.
+
+Settings are shared via `globalThis.objwalk` in the same realm, while package
+instances keep separate caches. Update settings through `config`, not by replacing
+the global object. Caches hold parsed paths, not source values or read options.
+A repeatedly reused working set benefits from a sufficient limit; a stream of
+paths that constantly evicts entries can be slower than disabling caching.
+See [config](../../SPEC.md#config) for the full contract.

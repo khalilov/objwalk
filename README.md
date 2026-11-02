@@ -140,6 +140,18 @@ each({ first: { count: 1 }, second: { count: 2 } }, (key, value) => {
 Here, `key` is inferred as `string` and `value` as `{ count: number }`.
 Shallow array visits infer a numeric index and the array's element type.
 
+Use `{ metadata: false }` to skip paths and segment arrays when only key/value
+are needed:
+
+```ts
+each(data, (key, value) => {
+  console.log(key, value)
+}, { metadata: false })
+```
+
+Metadata is enabled by default. Without it, `descend` receives only `{ key, value }`;
+pruning still works. See the [complete example](SPEC.md#walking-without-metadata).
+
 Use `map` to transform values while keeping the object and array structure:
 
 ```ts
@@ -235,3 +247,16 @@ For exact types, mutation rules, and edge cases, use the [full specification](SP
 The package includes an [objwalk skill](skills/objwalk/SKILL.md). Point your agent at
 `node_modules/objwalk/skills/objwalk/SKILL.md`, or link the entire `skills/objwalk`
 folder into its skill directory.
+
+## Configure path caches
+
+```ts
+import { config } from 'objwalk'
+
+config({ paths: { cache: 4096 } })
+config({ paths: { cache: null } }) // Disable both path caches
+```
+
+Each FIFO path cache defaults to 1024 entries. Set a positive safe integer to
+resize them or `null` to disable caching. Settings live in `globalThis.objwalk`.
+See [configuration details](SPEC.md#config) for validation, sharing and retention.
