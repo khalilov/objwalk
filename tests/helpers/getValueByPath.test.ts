@@ -39,7 +39,12 @@ describe('getValueByPath', () => {
 
   it('reads getters on every cached lookup and preserves string indexes', () => {
     let reads = 0
-    const source = { get child() { reads += 1; return { value: reads } } }
+    const source = {
+      get child() {
+        reads += 1
+        return { value: reads }
+      },
+    }
     const items = Object.assign(['zero', 'one'], { '01': 'literal' })
 
     expect(getValueByPath(source, 'child.value')).toBe(1)

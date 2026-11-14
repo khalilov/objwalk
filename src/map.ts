@@ -26,7 +26,11 @@ type Map = {
     options: MapOptions & { shallow: true }
   ): Record<string, TResult>
   <TResult>(data: readonly unknown[], callback: MapCallback<TResult>, options?: MapOptions): TResult[]
-  <TResult>(data: Record<string, unknown>, callback: MapCallback<TResult>, options?: MapOptions): Record<string, TResult>
+  <TResult>(
+    data: Record<string, unknown>,
+    callback: MapCallback<TResult>,
+    options?: MapOptions
+  ): Record<string, TResult>
   <TResult>(
     data: Record<string, unknown> | readonly unknown[],
     callback: MapCallback<TResult>,

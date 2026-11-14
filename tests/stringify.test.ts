@@ -138,11 +138,14 @@ describe('stringify', () => {
     const cases: [unknown, StringifyOptions][] = [
       [{ a: 1 }, { replacer: fail }],
       [{ toJSON: fail }, {}],
-      [{
-        get value() {
-          return fail()
+      [
+        {
+          get value() {
+            return fail()
+          },
         },
-      }, {}],
+        {},
+      ],
     ]
 
     for (const [value, options] of cases) {

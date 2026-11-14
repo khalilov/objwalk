@@ -23,10 +23,12 @@ describe('parse', () => {
     const fail = vi.fn(() => {
       throw new Error('ready object must not be traversed')
     })
-    const raw = Object.freeze(Object.defineProperty({ toString: fail, toJSON: fail }, 'value', {
-      get: fail,
-      enumerable: true,
-    }))
+    const raw = Object.freeze(
+      Object.defineProperty({ toString: fail, toJSON: fail }, 'value', {
+        get: fail,
+        enumerable: true,
+      })
+    )
 
     expect(parse(raw)).toBe(raw)
     expect(fail).not.toHaveBeenCalled()
@@ -39,33 +41,30 @@ describe('parse', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
-  it.each([
-    new ArrayBuffer(0),
-    new DataView(new ArrayBuffer(0)),
-    new Uint8Array([1, 2]),
-    new Int16Array([1, 2]),
-  ])('handles invalid binary string conversions using fallback', (raw) => {
-    const onError = vi.fn()
+  it.each([new ArrayBuffer(0), new DataView(new ArrayBuffer(0)), new Uint8Array([1, 2]), new Int16Array([1, 2])])(
+    'handles invalid binary string conversions using fallback',
+    (raw) => {
+      const onError = vi.fn()
 
-    expect(parse(raw)).toBeUndefined()
-    expect(parse(raw, { fallback: false, onError })).toBe(false)
-    expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(SyntaxError))
-  })
+      expect(parse(raw)).toBeUndefined()
+      expect(parse(raw, { fallback: false, onError })).toBe(false)
+      expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(SyntaxError))
+    }
+  )
 
-  it.each([
-    new ArrayBuffer(0),
-    new DataView(new ArrayBuffer(0)),
-    new Uint8Array([1, 2]),
-  ])('uses binary input string conversion instead of returning its identity', (raw) => {
-    const toString = vi.fn(() => '{"a":1}')
-    const reviver = vi.fn((key: string, value: unknown) => key === 'a' ? 2 : value)
+  it.each([new ArrayBuffer(0), new DataView(new ArrayBuffer(0)), new Uint8Array([1, 2])])(
+    'uses binary input string conversion instead of returning its identity',
+    (raw) => {
+      const toString = vi.fn(() => '{"a":1}')
+      const reviver = vi.fn((key: string, value: unknown) => (key === 'a' ? 2 : value))
 
-    Object.defineProperty(raw, 'toString', { value: toString })
+      Object.defineProperty(raw, 'toString', { value: toString })
 
-    expect(parse(raw, { reviver })).toEqual({ a: 2 })
-    expect(toString).toHaveBeenCalledOnce()
-    expect(reviver).toHaveBeenCalledTimes(2)
-  })
+      expect(parse(raw, { reviver })).toEqual({ a: 2 })
+      expect(toString).toHaveBeenCalledOnce()
+      expect(reviver).toHaveBeenCalledTimes(2)
+    }
+  )
 
   it('preserves native typed-array text conversion', () => {
     expect(parse(new Uint8Array([7]))).toBe(7)
@@ -99,11 +98,14 @@ describe('parse', () => {
 
   it('handles input recognition errors through the same error contract', () => {
     const error = new Error('prototype lookup failed')
-    const raw = new Proxy({}, {
-      getPrototypeOf: () => {
-        throw error
-      },
-    })
+    const raw = new Proxy(
+      {},
+      {
+        getPrototypeOf: () => {
+          throw error
+        },
+      }
+    )
     const onError = vi.fn<(error: unknown) => void>()
     const { proxy, revoke } = Proxy.revocable([], {})
     const revokedError = vi.fn()

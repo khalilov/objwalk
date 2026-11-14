@@ -46,7 +46,9 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",
     "test": "tsc --project tsconfig.test.json && vitest run",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "format": "prettier --write .",
+    "check": "prettier --check ."
   },
   "prepublishOnly": "npm run build",
   "devDependencies": {

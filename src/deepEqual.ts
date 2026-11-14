@@ -41,9 +41,13 @@ export const deepEqual = (x: unknown, y: unknown, store: WeakMap<object, WeakSet
       const keysX = Reflect.ownKeys(x)
       const keysY = Reflect.ownKeys(y)
 
-      return keysX.length === keysY.length && keysX.every((key) =>
-        Object.hasOwn(y, key) &&
-        deepEqual((x as Record<PropertyKey, unknown>)[key], (y as Record<PropertyKey, unknown>)[key], store)
+      return (
+        keysX.length === keysY.length &&
+        keysX.every(
+          (key) =>
+            Object.hasOwn(y, key) &&
+            deepEqual((x as Record<PropertyKey, unknown>)[key], (y as Record<PropertyKey, unknown>)[key], store)
+        )
       )
     }
   }

@@ -4,11 +4,7 @@ import { createPath } from './helpers/createPath'
 import { isWalkable } from './helpers/isWalkable'
 import { type WalkKey } from './types'
 
-export type EachCallback<
-  TKey extends WalkKey | undefined = WalkKey,
-  TValue = any,
-  TMetadata extends boolean = true
-> = (
+export type EachCallback<TKey extends WalkKey | undefined = WalkKey, TValue = any, TMetadata extends boolean = true> = (
   key: TKey,
   value: TValue,
   ...metadata: TMetadata extends true ? [path: string, segments: WalkKey[]] : []
@@ -49,8 +45,16 @@ type Each = {
     callback: EachCallback<string | undefined, DictionaryValue<TData> | TData, TMetadata>,
     options: EachOptions<TMetadata> & { shallow: true }
   ): void
-  <TMetadata extends boolean = true>(data: any, callback: EachCallback<WalkKey, any, TMetadata>, options?: EachOptions<TMetadata> & { root?: false }): void
-  <TMetadata extends boolean = true>(data: any, callback: EachCallback<WalkKey | undefined, any, TMetadata>, options: EachOptions<TMetadata>): void
+  <TMetadata extends boolean = true>(
+    data: any,
+    callback: EachCallback<WalkKey, any, TMetadata>,
+    options?: EachOptions<TMetadata> & { root?: false }
+  ): void
+  <TMetadata extends boolean = true>(
+    data: any,
+    callback: EachCallback<WalkKey | undefined, any, TMetadata>,
+    options: EachOptions<TMetadata>
+  ): void
 }
 
 export const each: Each = (
@@ -62,10 +66,7 @@ export const each: Each = (
     if (shallow === true) {
       const proceed = root ? callback(undefined, data) !== false : true
 
-      if (
-        proceed && isWalkable(data) &&
-        (descend === undefined || descend({ key: undefined, value: data }))
-      ) {
+      if (proceed && isWalkable(data) && (descend === undefined || descend({ key: undefined, value: data }))) {
         if (Array.isArray(data)) {
           data.every((value, key) => callback(key, value) !== false)
         } else {
@@ -79,7 +80,8 @@ export const each: Each = (
     const proceed = root ? callback(undefined, data, '', []) !== false : true
 
     if (
-      proceed && isWalkable(data) &&
+      proceed &&
+      isWalkable(data) &&
       (descend === undefined || descend({ key: undefined, value: data, path: '', segments: [] }))
     ) {
       if (Array.isArray(data)) {

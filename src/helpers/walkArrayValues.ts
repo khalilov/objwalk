@@ -11,10 +11,7 @@ export const walkArrayValues = (
 ): boolean => {
   const proceed = key !== undefined || root ? callback(key, value) !== false : true
 
-  if (
-    proceed && isWalkable(value) &&
-    (descend === undefined || descend({ key, value }))
-  ) {
+  if (proceed && isWalkable(value) && (descend === undefined || descend({ key, value }))) {
     if (Array.isArray(value)) {
       return value.every((value, key) => walkArrayValues(value, callback, root, descend, key))
     }

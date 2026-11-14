@@ -103,9 +103,7 @@ describe('diff', () => {
   })
 
   it('keeps empty parent objects when their last key is removed', () => {
-    expect(diff({ user: { name: 'Ada' } }, { user: {} })).toEqual([
-      { type: 'delete', path: ['user', 'name'] },
-    ])
+    expect(diff({ user: { name: 'Ada' } }, { user: {} })).toEqual([{ type: 'delete', path: ['user', 'name'] }])
   })
 
   it('compares arrays deeply and replaces changed arrays as whole values', () => {
@@ -135,9 +133,7 @@ describe('diff', () => {
     { first: [1], last: Array<unknown>(1) },
   ])('reports replacements for special types and differing sparse arrays: %j', ({ first, last }) => {
     expect(diff(first, last)).toEqual([{ type: 'set', path: [], value: last }])
-    expect(diff({ value: first }, { value: last })).toEqual([
-      { type: 'set', path: ['value'], value: last },
-    ])
+    expect(diff({ value: first }, { value: last })).toEqual([{ type: 'set', path: ['value'], value: last }])
   })
 
   it('keeps dots, brackets, and empty keys as literal path segments', () => {

@@ -9,29 +9,40 @@ describe('each', () => {
       visits.push([key, value])
     }
 
-    each({ a: 1, b: 2 }, (key, value, ...metadata) => {
-      expectTypeOf(key).toEqualTypeOf<string>()
-      expectTypeOf(value).toEqualTypeOf<number>()
-      expectTypeOf(metadata).toEqualTypeOf<[]>()
-      expect(metadata).toEqual([])
-      callback(key, value)
-    }, {
-      shallow: true,
-      metadata: false,
-      descend: (entry) => {
-        expectTypeOf(entry).toEqualTypeOf<EachEntry<false>>()
-        expect(Object.keys(entry)).toEqual(['key', 'value'])
-        // @ts-expect-error Metadata-free entries have no path.
-        expect(entry.path).toBeUndefined()
-
-        return true
+    each(
+      { a: 1, b: 2 },
+      (key, value, ...metadata) => {
+        expectTypeOf(key).toEqualTypeOf<string>()
+        expectTypeOf(value).toEqualTypeOf<number>()
+        expectTypeOf(metadata).toEqualTypeOf<[]>()
+        expect(metadata).toEqual([])
+        callback(key, value)
       },
-    })
-    expect(visits).toEqual([['a', 1], ['b', 2]])
-    each([1, 2] as const, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<number>()
-      expectTypeOf(value).toEqualTypeOf<1 | 2>()
-    }, { shallow: true, metadata: false })
+      {
+        shallow: true,
+        metadata: false,
+        descend: (entry) => {
+          expectTypeOf(entry).toEqualTypeOf<EachEntry<false>>()
+          expect(Object.keys(entry)).toEqual(['key', 'value'])
+          // @ts-expect-error Metadata-free entries have no path.
+          expect(entry.path).toBeUndefined()
+
+          return true
+        },
+      }
+    )
+    expect(visits).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ])
+    each(
+      [1, 2] as const,
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<number>()
+        expectTypeOf(value).toEqualTypeOf<1 | 2>()
+      },
+      { shallow: true, metadata: false }
+    )
     // @ts-expect-error Metadata-free callbacks cannot require a path.
     each({ a: 1 }, (_key: WalkKey, _value: any, _path: string) => {}, { metadata: false })
   })
@@ -39,30 +50,38 @@ describe('each', () => {
   it.each([false, true])('preserves pruning and stopping without metadata (shallow=%s)', (shallow) => {
     const blocked = Object.defineProperty({}, 'secret', {
       enumerable: true,
-      get: () => { throw new Error('Pruned branch read') },
+      get: () => {
+        throw new Error('Pruned branch read')
+      },
     })
     const source = Object.defineProperty({ blocked, stop: 1 }, 'later', {
       enumerable: true,
-      get: () => { throw new Error('Read after stopping') },
+      get: () => {
+        throw new Error('Read after stopping')
+      },
     })
     const visits: Array<WalkKey | undefined> = []
     const descended: Array<WalkKey | undefined> = []
 
-    each(source, (key, _value, ...metadata) => {
-      visits.push(key)
-      expect(metadata).toEqual([])
+    each(
+      source,
+      (key, _value, ...metadata) => {
+        visits.push(key)
+        expect(metadata).toEqual([])
 
-      return key === 'stop' ? false : undefined
-    }, {
-      metadata: false,
-      root: true,
-      shallow,
-      descend: ({ key, value }) => {
-        descended.push(key)
-
-        return value !== blocked
+        return key === 'stop' ? false : undefined
       },
-    })
+      {
+        metadata: false,
+        root: true,
+        shallow,
+        descend: ({ key, value }) => {
+          descended.push(key)
+
+          return value !== blocked
+        },
+      }
+    )
     expect(visits).toEqual([undefined, 'blocked', 'stop'])
     expect(descended).toEqual(shallow ? [undefined] : [undefined, 'blocked'])
   })
@@ -70,31 +89,55 @@ describe('each', () => {
   it('walks metadata-free nested arrays and literal keys', () => {
     const visits: WalkKey[] = []
 
-    each({ '': { 'a.b': [1, , 2] } }, (key) => { visits.push(key) }, { metadata: false })
+    each(
+      { '': { 'a.b': [1, , 2] } },
+      (key) => {
+        visits.push(key)
+      },
+      { metadata: false }
+    )
     expect(visits).toEqual(['', 'a.b', 0, 2])
   })
 
   it.each([null, undefined, false, 0, ''])('supports metadata-free primitive roots: %s', (data) => {
     const visits: unknown[][] = []
 
-    each(data, (...args) => { visits.push(args) }, { metadata: false })
+    each(
+      data,
+      (...args) => {
+        visits.push(args)
+      },
+      { metadata: false }
+    )
     expect(visits).toEqual([])
-    each(data, (...args) => { visits.push(args) }, { root: true, metadata: false })
+    each(
+      data,
+      (...args) => {
+        visits.push(args)
+      },
+      { root: true, metadata: false }
+    )
     expect(visits).toEqual([[undefined, data]])
     each({ a: 1 }, () => false, {
       root: true,
       metadata: false,
-      descend: () => { throw new Error('Descend after stop') },
+      descend: () => {
+        throw new Error('Descend after stop')
+      },
     })
   })
 
   it('types root-aware and dynamic metadata options safely', () => {
     const flags: boolean[] = [true, false]
 
-    each({ a: 1 }, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<string | undefined>()
-      expectTypeOf(value).toEqualTypeOf<number | { a: number }>()
-    }, { shallow: true, root: true, metadata: false })
+    each(
+      { a: 1 },
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<string | undefined>()
+        expectTypeOf(value).toEqualTypeOf<number | { a: number }>()
+      },
+      { shallow: true, root: true, metadata: false }
+    )
     for (const metadata of flags) {
       const options: EachOptions<boolean> = {
         metadata,
@@ -107,10 +150,14 @@ describe('each', () => {
         },
       }
 
-      each({ a: 1 }, (_key, _value, ...args) => {
-        expectTypeOf(args).toEqualTypeOf<[] | [path: string, segments: WalkKey[]]>()
-        expect(args.length).toBe(metadata ? 2 : 0)
-      }, options)
+      each(
+        { a: 1 },
+        (_key, _value, ...args) => {
+          expectTypeOf(args).toEqualTypeOf<[] | [path: string, segments: WalkKey[]]>()
+          expect(args.length).toBe(metadata ? 2 : 0)
+        },
+        options
+      )
     }
   })
 
@@ -121,65 +168,106 @@ describe('each', () => {
 
     prototype[1] = 2
     Object.setPrototypeOf(data, prototype)
-    each(data, (key) => {
-      visits.push(key)
-      if (key === 0) {
-        delete data[2]
-        data.push(4)
-      }
-    }, { metadata: false })
+    each(
+      data,
+      (key) => {
+        visits.push(key)
+        if (key === 0) {
+          delete data[2]
+          data.push(4)
+        }
+      },
+      { metadata: false }
+    )
     expect(visits).toEqual([0, 1])
   })
 
   it('types metadata-free root-aware readonly arrays', () => {
     const data: readonly number[] = [1]
 
-    each(data, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<number | undefined>()
-      expectTypeOf(value).toEqualTypeOf<number | typeof data>()
-    }, { shallow: true, root: true, metadata: false })
+    each(
+      data,
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<number | undefined>()
+        expectTypeOf(value).toEqualTypeOf<number | typeof data>()
+      },
+      { shallow: true, root: true, metadata: false }
+    )
   })
 
   it('propagates metadata-free callback, getter and descend errors', () => {
     const error = new Error('Cannot walk')
-    const data = Object.defineProperty({}, 'value', { enumerable: true, get: () => { throw error } })
+    const data = Object.defineProperty({}, 'value', {
+      enumerable: true,
+      get: () => {
+        throw error
+      },
+    })
 
     expect(() => each(data, () => {}, { metadata: false })).toThrow(error)
-    expect(() => each([1], () => { throw error }, { metadata: false })).toThrow(error)
-    expect(() => each({}, () => {}, { metadata: false, descend: () => { throw error } })).toThrow(error)
+    expect(() =>
+      each(
+        [1],
+        () => {
+          throw error
+        },
+        { metadata: false }
+      )
+    ).toThrow(error)
+    expect(() =>
+      each({}, () => {}, {
+        metadata: false,
+        descend: () => {
+          throw error
+        },
+      })
+    ).toThrow(error)
   })
 
   it('types shallow dictionary entries and does not read their nested values', () => {
     const branch = Object.defineProperty({ count: 1 }, 'nested', {
       enumerable: true,
-      get: () => { throw new Error('Must not descend into a shallow entry') },
+      get: () => {
+        throw new Error('Must not descend into a shallow entry')
+      },
     })
     const data: Record<string, { count: number }> = { first: branch, second: { count: 2 } }
     const visits: Array<[string, number]> = []
 
-    each(data, (key, value, path, segments) => {
-      expectTypeOf(key).toEqualTypeOf<string>()
-      expectTypeOf(value).toEqualTypeOf<{ count: number }>()
-      expect(path).toBe(key)
-      expect(segments).toEqual([key])
-      visits.push([key, value.count])
-      segments.push('changed')
-    }, { shallow: true })
+    each(
+      data,
+      (key, value, path, segments) => {
+        expectTypeOf(key).toEqualTypeOf<string>()
+        expectTypeOf(value).toEqualTypeOf<{ count: number }>()
+        expect(path).toBe(key)
+        expect(segments).toEqual([key])
+        visits.push([key, value.count])
+        segments.push('changed')
+      },
+      { shallow: true }
+    )
 
-    expect(visits).toEqual([['first', 1], ['second', 2]])
+    expect(visits).toEqual([
+      ['first', 1],
+      ['second', 2],
+    ])
   })
 
   it('types shallow readonly array entries without visiting their children', () => {
     const data: readonly { count: number }[] = [{ count: 1 }, { count: 2 }]
     const visits: number[] = []
 
-    each(data, (key, value, path, segments) => {
-      expectTypeOf(key).toEqualTypeOf<number>()
-      expectTypeOf(value).toEqualTypeOf<{ count: number }>()
-      expect(path).toBe(`[${key}]`)
-      expect(segments).toEqual([key])
-      visits.push(value.count)
-    }, { shallow: true })
+    each(
+      data,
+      (key, value, path, segments) => {
+        expectTypeOf(key).toEqualTypeOf<number>()
+        expectTypeOf(value).toEqualTypeOf<{ count: number }>()
+        expect(path).toBe(`[${key}]`)
+        expect(segments).toEqual([key])
+        visits.push(value.count)
+      },
+      { shallow: true }
+    )
 
     expect(visits).toEqual([1, 2])
   })
@@ -188,11 +276,15 @@ describe('each', () => {
     const data: Record<string, { count: number }> = { first: { count: 1 } }
     const paths: string[] = []
 
-    each(data, (key, value, path) => {
-      expectTypeOf(key).toEqualTypeOf<string | undefined>()
-      expectTypeOf(value).toEqualTypeOf<typeof data | { count: number }>()
-      paths.push(path)
-    }, { shallow: true, root: true })
+    each(
+      data,
+      (key, value, path) => {
+        expectTypeOf(key).toEqualTypeOf<string | undefined>()
+        expectTypeOf(value).toEqualTypeOf<typeof data | { count: number }>()
+        paths.push(path)
+      },
+      { shallow: true, root: true }
+    )
 
     expect(paths).toEqual(['', 'first'])
   })
@@ -201,11 +293,15 @@ describe('each', () => {
     const data: readonly number[] = [1, 2]
     const paths: string[] = []
 
-    each(data, (key, value, path) => {
-      expectTypeOf(key).toEqualTypeOf<number | undefined>()
-      expectTypeOf(value).toEqualTypeOf<number | typeof data>()
-      paths.push(path)
-    }, { shallow: true, root: true })
+    each(
+      data,
+      (key, value, path) => {
+        expectTypeOf(key).toEqualTypeOf<number | undefined>()
+        expectTypeOf(value).toEqualTypeOf<number | typeof data>()
+        paths.push(path)
+      },
+      { shallow: true, root: true }
+    )
 
     expect(paths).toEqual(['', '[0]', '[1]'])
   })
@@ -214,24 +310,36 @@ describe('each', () => {
     const data = { count: 1 }
     const options: EachOptions & { shallow: true } = { shallow: true, root: true }
 
-    each(data, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<string | undefined>()
-      expectTypeOf(value).toEqualTypeOf<number | typeof data>()
-    }, options)
+    each(
+      data,
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<string | undefined>()
+        expectTypeOf(value).toEqualTypeOf<number | typeof data>()
+      },
+      options
+    )
   })
 
   it('keeps dynamic-depth and unknown-input callbacks general', () => {
     const options: EachOptions & { root: false } = { root: false, shallow: true }
     const data: unknown = { count: 1 }
 
-    each({ items: [1] }, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey>()
-      expectTypeOf(value).toBeAny()
-    }, options)
-    each(data, (key, value) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey>()
-      expectTypeOf(value).toBeAny()
-    }, { shallow: true })
+    each(
+      { items: [1] },
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey>()
+        expectTypeOf(value).toBeAny()
+      },
+      options
+    )
+    each(
+      data,
+      (key, value) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey>()
+        expectTypeOf(value).toBeAny()
+      },
+      { shallow: true }
+    )
   })
 
   it('supports explicitly typed shallow callbacks and heterogeneous tuples', () => {
@@ -241,48 +349,68 @@ describe('each', () => {
     const data: readonly [number, string] = [1, 'Ada']
 
     each({ first: { count: 1 } }, callback, { shallow: true })
-    each(data, (_key, value) => {
-      expectTypeOf(value).toEqualTypeOf<number | string>()
-    }, { shallow: true })
+    each(
+      data,
+      (_key, value) => {
+        expectTypeOf(value).toEqualTypeOf<number | string>()
+      },
+      { shallow: true }
+    )
   })
 
   it('preserves unknown value types for shallow typed containers', () => {
     const dictionary: Record<string, unknown> = { first: 1 }
     const array: readonly unknown[] = [1]
 
-    each(dictionary, (_key, value) => {
-      expectTypeOf(value).toBeUnknown()
-    }, { shallow: true })
-    each(array, (_key, value) => {
-      expectTypeOf(value).toBeUnknown()
-    }, { shallow: true })
+    each(
+      dictionary,
+      (_key, value) => {
+        expectTypeOf(value).toBeUnknown()
+      },
+      { shallow: true }
+    )
+    each(
+      array,
+      (_key, value) => {
+        expectTypeOf(value).toBeUnknown()
+      },
+      { shallow: true }
+    )
   })
 
   it('infers the value union for dictionaries with different key sets', () => {
     const records: Array<{ count: number } | { name: string }> = [{ count: 1 }, { name: 'Ada' }]
 
     records.forEach((data) => {
-      each(data, (key, value) => {
-        expectTypeOf(key).toEqualTypeOf<string>()
-        expectTypeOf(value).toEqualTypeOf<number | string>()
-      }, { shallow: true })
+      each(
+        data,
+        (key, value) => {
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+        },
+        { shallow: true }
+      )
     })
   })
 
   it('evaluates descend only at the shallow root after its callback', () => {
     const events: string[] = []
 
-    each({ child: { nested: 1 } }, (_key, _value, path) => {
-      events.push(`visit:${path}`)
-    }, {
-      shallow: true,
-      root: true,
-      descend: ({ path }) => {
-        events.push(`descend:${path}`)
-
-        return true
+    each(
+      { child: { nested: 1 } },
+      (_key, _value, path) => {
+        events.push(`visit:${path}`)
       },
-    })
+      {
+        shallow: true,
+        root: true,
+        descend: ({ path }) => {
+          events.push(`descend:${path}`)
+
+          return true
+        },
+      }
+    )
 
     expect(events).toEqual(['visit:', 'descend:', 'visit:child'])
   })
@@ -292,13 +420,19 @@ describe('each', () => {
 
     Object.defineProperty(data, Array.isArray(data) ? '1' : 'later', {
       enumerable: true,
-      get: () => { throw new Error('Must stop before reading the next entry') },
+      get: () => {
+        throw new Error('Must stop before reading the next entry')
+      },
     })
-    each(data, (key) => {
-      visits.push(key)
+    each(
+      data,
+      (key) => {
+        visits.push(key)
 
-      return false
-    }, { shallow: true })
+        return false
+      },
+      { shallow: true }
+    )
 
     expect(visits).toEqual([Array.isArray(data) ? 0 : 'first'])
   })
@@ -306,13 +440,19 @@ describe('each', () => {
   it('prunes the shallow root and preserves stopping at an included root', () => {
     const visits: string[] = []
 
-    each({ first: 1 }, (_key, _value, path) => {
-      visits.push(path)
-    }, { shallow: true, root: true, descend: () => false })
+    each(
+      { first: 1 },
+      (_key, _value, path) => {
+        visits.push(path)
+      },
+      { shallow: true, root: true, descend: () => false }
+    )
     each({ first: 1 }, () => false, {
       shallow: true,
       root: true,
-      descend: () => { throw new Error('Must stop before descend') },
+      descend: () => {
+        throw new Error('Must stop before descend')
+      },
     })
 
     expect(visits).toEqual([''])
@@ -325,8 +465,20 @@ describe('each', () => {
 
     dictionary.self = dictionary
     array[1] = 2
-    each(dictionary, (key) => { keys.push(key) }, { shallow: true })
-    each(array, (key) => { keys.push(key) }, { shallow: true })
+    each(
+      dictionary,
+      (key) => {
+        keys.push(key)
+      },
+      { shallow: true }
+    )
+    each(
+      array,
+      (key) => {
+        keys.push(key)
+      },
+      { shallow: true }
+    )
 
     expect(keys).toEqual(['self', 1])
   })
@@ -385,8 +537,15 @@ describe('each', () => {
     })
 
     expect(visited).toEqual([
-      ['a.b'], ['a'], ['a', 'b'], ['[0]'], [''], ['', 'child'],
-      ['items'], ['items', 0], ['items', 0, 'id'],
+      ['a.b'],
+      ['a'],
+      ['a', 'b'],
+      ['[0]'],
+      [''],
+      ['', 'child'],
+      ['items'],
+      ['items', 0],
+      ['items', 0, 'id'],
     ])
   })
 
@@ -394,10 +553,14 @@ describe('each', () => {
     const data = { user: { name: 'Ada' } }
     const visited: EachEntry[] = []
 
-    each(data, (key, value, path, segments) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey | undefined>()
-      visited.push({ key, value, path, segments })
-    }, { root: true })
+    each(
+      data,
+      (key, value, path, segments) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey | undefined>()
+        visited.push({ key, value, path, segments })
+      },
+      { root: true }
+    )
 
     expect(visited).toEqual([
       { key: undefined, value: data, path: '', segments: [] },
@@ -409,9 +572,13 @@ describe('each', () => {
   it.each([null, undefined, false, 0, '', 'Ada', [], {}])('visits a root value: %s', (data) => {
     const visited: EachEntry[] = []
 
-    each(data, (key, value, path, segments) => {
-      visited.push({ key, value, path, segments })
-    }, { root: true })
+    each(
+      data,
+      (key, value, path, segments) => {
+        visited.push({ key, value, path, segments })
+      },
+      { root: true }
+    )
 
     expect(visited).toEqual([{ key: undefined, value: data, path: '', segments: [] }])
   })
@@ -423,14 +590,22 @@ describe('each', () => {
     }
 
     each({ a: 1 }, callback)
-    each({ b: 2 }, (key) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey>()
-      visited.push(key)
-    }, { root: false })
-    each({ c: 3 }, (key) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey>()
-      visited.push(key)
-    }, { descend: () => true })
+    each(
+      { b: 2 },
+      (key) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey>()
+        visited.push(key)
+      },
+      { root: false }
+    )
+    each(
+      { c: 3 },
+      (key) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey>()
+        visited.push(key)
+      },
+      { descend: () => true }
+    )
 
     expect(visited).toEqual(['a', 'b', 'c'])
   })
@@ -439,10 +614,14 @@ describe('each', () => {
     const options: EachOptions = { root: true }
     const visited: Array<WalkKey | undefined> = []
 
-    each({ a: 1 }, (key) => {
-      expectTypeOf(key).toEqualTypeOf<WalkKey | undefined>()
-      visited.push(key)
-    }, options)
+    each(
+      { a: 1 },
+      (key) => {
+        expectTypeOf(key).toEqualTypeOf<WalkKey | undefined>()
+        visited.push(key)
+      },
+      options
+    )
 
     expect(visited).toEqual([undefined, 'a'])
   })
@@ -451,11 +630,15 @@ describe('each', () => {
     const data = { items: [{ id: 1 }], user: { name: 'Ada' } }
     const visited: string[] = []
 
-    each(data, (_key, _value, path) => {
-      visited.push(path)
-    }, {
-      descend: ({ value }) => Array.isArray(value) === false,
-    })
+    each(
+      data,
+      (_key, _value, path) => {
+        visited.push(path)
+      },
+      {
+        descend: ({ value }) => Array.isArray(value) === false,
+      }
+    )
 
     expect(visited).toEqual(['items', 'user', 'user.name'])
   })
@@ -463,15 +646,19 @@ describe('each', () => {
   it('evaluates descend after visiting a container and never for leaves', () => {
     const events: string[] = []
 
-    each({ a: { value: 1 } }, (_key, _value, path) => {
-      events.push(`visit:${path}`)
-    }, {
-      root: true,
-      descend: ({ path }) => {
-        events.push(`descend:${path}`)
-        return true
+    each(
+      { a: { value: 1 } },
+      (_key, _value, path) => {
+        events.push(`visit:${path}`)
       },
-    })
+      {
+        root: true,
+        descend: ({ path }) => {
+          events.push(`descend:${path}`)
+          return true
+        },
+      }
+    )
 
     expect(events).toEqual(['visit:', 'descend:', 'visit:a', 'descend:a', 'visit:a.value'])
   })
@@ -479,14 +666,22 @@ describe('each', () => {
   it('allows descend to skip a root without visiting its children', () => {
     const visited: string[] = []
 
-    each({ a: { value: 1 } }, (_key, _value, path) => {
-      visited.push(path)
-    }, { root: true, descend: () => false })
+    each(
+      { a: { value: 1 } },
+      (_key, _value, path) => {
+        visited.push(path)
+      },
+      { root: true, descend: () => false }
+    )
 
     expect(visited).toEqual([''])
-    each({ a: 1 }, (_key, _value, path) => {
-      visited.push(path)
-    }, { descend: () => false })
+    each(
+      { a: 1 },
+      (_key, _value, path) => {
+        visited.push(path)
+      },
+      { descend: () => false }
+    )
     expect(visited).toEqual([''])
   })
 
@@ -517,9 +712,13 @@ describe('each', () => {
     })
     const visited: string[] = []
 
-    each({ branch }, (_key, _value, path) => {
-      visited.push(path)
-    }, { descend: ({ segments }) => segments.length === 0 })
+    each(
+      { branch },
+      (_key, _value, path) => {
+        visited.push(path)
+      },
+      { descend: ({ segments }) => segments.length === 0 }
+    )
 
     expect(visited).toEqual(['branch'])
   })
@@ -552,18 +751,22 @@ describe('each', () => {
     const visited: string[] = []
     const descended: string[] = []
 
-    each(data, (_key, _value, path) => {
-      visited.push(path)
+    each(
+      data,
+      (_key, _value, path) => {
+        visited.push(path)
 
-      return false
-    }, {
-      root: true,
-      descend: ({ path }) => {
-        descended.push(path)
-
-        return true
+        return false
       },
-    })
+      {
+        root: true,
+        descend: ({ path }) => {
+          descended.push(path)
+
+          return true
+        },
+      }
+    )
 
     expect(visited).toEqual([''])
     expect(descended).toEqual([])
@@ -573,17 +776,21 @@ describe('each', () => {
     const visited: string[] = []
     const descended: string[] = []
 
-    each({ a: { b: 1 }, c: 2 }, (_key, _value, path) => {
-      visited.push(path)
+    each(
+      { a: { b: 1 }, c: 2 },
+      (_key, _value, path) => {
+        visited.push(path)
 
-      return false
-    }, {
-      descend: ({ path }) => {
-        descended.push(path)
-
-        return true
+        return false
       },
-    })
+      {
+        descend: ({ path }) => {
+          descended.push(path)
+
+          return true
+        },
+      }
+    )
 
     expect(visited).toEqual(['a'])
     expect(descended).toEqual([''])
@@ -623,9 +830,11 @@ describe('each', () => {
   it('propagates callback errors', () => {
     const error = new Error('Cannot visit')
 
-    expect(() => each({ a: 1 }, () => {
-      throw error
-    })).toThrow(error)
+    expect(() =>
+      each({ a: 1 }, () => {
+        throw error
+      })
+    ).toThrow(error)
   })
 
   it('keeps nested and subsequent traversals independent after stopping', () => {
@@ -664,15 +873,19 @@ describe('each', () => {
   it('keeps traversal paths intact when consumers mutate received segments', () => {
     const visited: WalkKey[][] = []
 
-    each({ a: { b: 1 } }, (_key, _value, _path, segments) => {
-      visited.push([...segments])
-      segments.push('callback')
-    }, {
-      descend: ({ segments }) => {
-        segments.push('descend')
-        return true
+    each(
+      { a: { b: 1 } },
+      (_key, _value, _path, segments) => {
+        visited.push([...segments])
+        segments.push('callback')
       },
-    })
+      {
+        descend: ({ segments }) => {
+          segments.push('descend')
+          return true
+        },
+      }
+    )
 
     expect(visited).toEqual([['a'], ['a', 'b']])
   })
@@ -681,20 +894,24 @@ describe('each', () => {
     const visits: EachEntry[] = []
     const descended: WalkKey[][] = []
 
-    each({ a: { b: 1 }, c: [2] }, (key, value, path, segments) => {
-      visits.push({ key, value, path, segments })
-      for (const entry of visits) {
-        entry.segments.push('callback')
-      }
-    }, {
-      root: true,
-      descend: ({ segments }) => {
-        descended.push([...segments])
-        segments.push('descend')
-
-        return true
+    each(
+      { a: { b: 1 }, c: [2] },
+      (key, value, path, segments) => {
+        visits.push({ key, value, path, segments })
+        for (const entry of visits) {
+          entry.segments.push('callback')
+        }
       },
-    })
+      {
+        root: true,
+        descend: ({ segments }) => {
+          descended.push([...segments])
+          segments.push('descend')
+
+          return true
+        },
+      }
+    )
 
     expect(visits.map(({ path }) => path)).toEqual(['', 'a', 'a.b', 'c', 'c[0]'])
     expect(descended).toEqual([[], ['a'], ['c']])
@@ -710,10 +927,12 @@ describe('each', () => {
   it('propagates descend errors', () => {
     const error = new Error('Cannot descend')
 
-    expect(() => each({}, () => {}, {
-      descend: () => {
-        throw error
-      },
-    })).toThrow(error)
+    expect(() =>
+      each({}, () => {}, {
+        descend: () => {
+          throw error
+        },
+      })
+    ).toThrow(error)
   })
 })

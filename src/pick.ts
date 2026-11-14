@@ -8,12 +8,10 @@ export type ObjwalkObject = Record<string, any>
 
 const selections = new Map<string, PathSelection>()
 
-export const pick = (
-  data: ObjwalkObject = {},
-  path: string = '',
-  options: PickOptions = {}
-): any => {
-  const { paths: { cache } } = settings
+export const pick = (data: ObjwalkObject = {}, path: string = '', options: PickOptions = {}): any => {
+  const {
+    paths: { cache },
+  } = settings
   let selection = cache === null ? undefined : selections.get(path)
   let value: any
   let keys: PathSelection['keys']

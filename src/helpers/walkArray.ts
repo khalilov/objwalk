@@ -15,14 +15,9 @@ export const walkArray = (
   const visit = segments.length > 0 || root
   const walkable = isWalkable(value)
   const childSegments = visit && walkable ? [...segments] : segments
-  const proceed = visit
-    ? callback(key, value, path, segments) !== false
-    : true
+  const proceed = visit ? callback(key, value, path, segments) !== false : true
 
-  if (
-    proceed && walkable &&
-    (descend === undefined || descend({ key, value, path, segments: [...childSegments] }))
-  ) {
+  if (proceed && walkable && (descend === undefined || descend({ key, value, path, segments: [...childSegments] }))) {
     if (Array.isArray(value)) {
       return value.every((value, key) =>
         walkArray(value, callback, root, descend, createPath(path, key, true), [...childSegments, key], key)
