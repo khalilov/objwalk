@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0]
+
+### Added
+
+- `is(data, path, type, options?)` checks the type of a value at a path and
+  returns a boolean. Optional `onMismatch` diagnostics distinguish missing
+  paths, explicit `undefined`, and other type mismatches. They report the
+  path and types without including the value.
+- `set(data, path, value, { strict: true })` creates missing objects and
+  arrays, and rejects incompatible intermediate values, inherited properties,
+  and unsafe keys. Failed strict writes leave ordinary objects and arrays
+  unchanged. Default writes retain their existing behavior.
+
+### Changed
+
+- `pick`, `set`, `flush`, and `is` share the same path segment parser.
+  Existing path syntax and operation-specific behavior are preserved.
+  `set` and the final segment of `flush` do not populate the read cache.
+
 ## [1.10.0]
 
 ### Added

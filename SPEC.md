@@ -18,26 +18,25 @@ type PickOptions = {
   ignore?: readonly string[]
 }
 
-type DiffOperation =
-  | { type: 'set'; path: string[]; value: unknown }
-  | { type: 'delete'; path: string[] }
+type DiffOperation = { type: 'set'; path: string[]; value: unknown } | { type: 'delete'; path: string[] }
 ```
 
-| Function | Return value | Mutation and identity |
-| --- | --- | --- |
-| `pick(data, path?, options?)` | Selected value, selection object, key list, or `undefined` | Selected values retain their references |
-| `set(data, path, value)` | Input object | Mutates the input; assigned values are not cloned |
-| `flush(data, path)` | Input object | Mutates the input |
-| `extract(source, mapping)` | New result object | Selected values are not cloned |
-| `each(data, callback, options?)` | `undefined` | Passes original values to callbacks |
-| `map(data, callback, options?)` | New array or dictionary | Callback returns each replacement value; pruned and returned values can retain references |
-| `merge(target, ...sources)` | Target object | Mutates the target; replacement values are not cloned |
-| `clone(value)` | Value of the same declared generic type | Recursively copies supported objects and arrays |
-| `equally(a, b, paths?)` | `boolean` | Does not assign to the inputs |
-| `diff(first, last)` | `DiffOperation[]` | Does not assign to inputs; operation values retain references |
-| `parse(raw, options?)` | `unknown` | Ready objects and arrays retain their references |
-| `stringify(value, options?)` | `string \| undefined` | Uses native JSON serialization |
-| `config(options)` | `undefined` | Updates shared settings; does not clear caches |
+| Function                           | Return value                                               | Mutation and identity                                                                     |
+| ---------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `pick(data, path?, options?)`      | Selected value, selection object, key list, or `undefined` | Selected values retain their references                                                   |
+| `is(data, path, type, options?)`   | Boolean                                                    | Reads the path; can report mismatch metadata                                              |
+| `set(data, path, value, options?)` | Input object                                               | Mutates the input; assigned values are not cloned                                         |
+| `flush(data, path)`                | Input object                                               | Mutates the input                                                                         |
+| `extract(source, mapping)`         | New result object                                          | Selected values are not cloned                                                            |
+| `each(data, callback, options?)`   | `undefined`                                                | Passes original values to callbacks                                                       |
+| `map(data, callback, options?)`    | New array or dictionary                                    | Callback returns each replacement value; pruned and returned values can retain references |
+| `merge(target, ...sources)`        | Target object                                              | Mutates the target; replacement values are not cloned                                     |
+| `clone(value)`                     | Value of the same declared generic type                    | Recursively copies supported objects and arrays                                           |
+| `equally(a, b, paths?)`            | `boolean`                                                  | Does not assign to the inputs                                                             |
+| `diff(first, last)`                | `DiffOperation[]`                                          | Does not assign to inputs; operation values retain references                             |
+| `parse(raw, options?)`             | `unknown`                                                  | Ready objects and arrays retain their references                                          |
+| `stringify(value, options?)`       | `string \| undefined`                                      | Uses native JSON serialization                                                            |
+| `config(options)`                  | `undefined`                                                | Updates shared settings; does not clear caches                                            |
 
 `pick`, `set`, and `flush` use `{}` when their `data` argument is `undefined`.
 `set` and `flush` still require the path argument. `pick` defaults its path to `''`.
@@ -65,21 +64,22 @@ brackets such as `matrix[0][1]` are not supported path operators. Unsupported sy
 is not automatically rejected: a segment can instead be treated as a literal key.
 There is no general path validator.
 
-| Syntax | Interpretation |
-| --- | --- |
-| `user.name` | Property traversal |
-| `items[0].title` | Explicit array index followed by property traversal |
-| `user.{name,email}` | Terminal key selection in `pick` |
-| `user.{*}` | Terminal key listing in `pick` |
-| `items[n].title` | Array mapping in `extract`, paired with a source mapping |
+| Syntax              | Interpretation                                           |
+| ------------------- | -------------------------------------------------------- |
+| `user.name`         | Property traversal                                       |
+| `items[0].title`    | Explicit array index followed by property traversal      |
+| `user.{name,email}` | Terminal key selection in `pick`                         |
+| `user.{*}`          | Terminal key listing in `pick`                           |
+| `items[n].title`    | Array mapping in `extract`, paired with a source mapping |
 
 Key selection is interpreted by `pick`, including source paths passed through
-`pick` by `extract`. It is not interpreted by `set`, `flush`, or `equally`.
+`pick` by `extract`. The other path operations treat selection segments as literal keys.
 `[n]` is not a wildcard for the other functions.
 
 Empty paths have operation-specific meanings:
 
 - `pick(data, '')` returns the root value.
+- `is(data, '', type)` tests the root value.
 - `equally(a, b, [''])` compares the whole input values.
 - `flush(data, '')` does nothing.
 - `set(data, '', value)` assigns the property whose key is the empty string.
@@ -110,6 +110,21 @@ Selection requires an object value; an unresolved or primitive selection base re
 order. It returns `[]` for arrays, primitives, nullish values, or unresolved paths;
 it does not list inherited keys even when inherited lookup is enabled.
 
+## is
+
+`is(data, path, type, options?)` returns whether a value exists at the path and
+matches `type`. Use the eight JavaScript `typeof` names plus `array` and `null`.
+Arrays and null match their own types. Other non-null objects match `object`.
+Inherited properties are visible, and bracket indexes use their original string
+spelling. An absent path, including an array hole with no inherited value,
+returns false even for the expected type `undefined`.
+
+On failure, `options.onMismatch` receives `{ path, expected, actual, reason }`.
+The reason is `missing` for an unresolved path, `undefined` for a present
+undefined value, or `type-mismatch` for other incompatible types. The
+`actual` field is a type name or `missing`. The callback receives no value.
+Without a callback the check is silent. Lookup and callback errors propagate.
+
 ## set
 
 `set(data, path, value)` mutates and returns the same input object. It uses direct
@@ -123,7 +138,20 @@ is initialized to `{}` only when it is `undefined`; existing null or primitive
 indexed values are not normalized into objects for further traversal.
 
 The final property or array slot is assigned even when `value` is `undefined`.
-Assignment is distinct from deletion. No empty-parent pruning or rollback occurs.
+Assignment is distinct from deletion.
+
+`set(data, path, value, { strict: true })` creates missing intermediate objects
+and arrays. It throws `TypeError` for incompatible intermediate values (including
+an own `undefined`), inherited properties, accessors, read-only destinations,
+and unsafe keys (`__proto__`, `constructor`, `prototype`, or an array's
+`length`). A bracket index outside the native array-index range throws
+`RangeError`. Ordinary intermediate segments can traverse objects and arrays.
+Bracket segments require an array and use a numeric index, as in default mode.
+
+Strict writes preserve existing references and attach a missing branch only after
+the full path has been checked. Ordinary objects and arrays remain unchanged on
+failure. Side effects performed by user-defined Proxy traps are outside this
+guarantee.
 
 ## flush
 
@@ -164,11 +192,7 @@ does not provide an independent deep snapshot.
 ## each
 
 ```ts
-type EachCallback<
-  TKey extends WalkKey | undefined = WalkKey,
-  TValue = any,
-  TMetadata extends boolean = true
-> = (
+type EachCallback<TKey extends WalkKey | undefined = WalkKey, TValue = any, TMetadata extends boolean = true> = (
   key: TKey,
   value: TValue,
   ...metadata: TMetadata extends true ? [path: string, segments: WalkKey[]] : []
@@ -270,9 +294,13 @@ const options: EachOptions<false> = {
   descend: ({ value }) => value !== skipped,
 }
 
-each(data, (key) => {
-  visited.push(key)
-}, options)
+each(
+  data,
+  (key) => {
+    visited.push(key)
+  },
+  options
+)
 // visited: [undefined, 'keep', 'count', 'skip']
 ```
 
@@ -539,10 +567,11 @@ config(options: ObjwalkConfig): void
 
 `config({ paths: { cache } })` sets the maximum entry count of each of the two
 private FIFO caches: `pick` selections, keyed by the original path, and prepared
-read segments, keyed by the cleaned path. Both default to 1024 entries. A cache
-hit does not refresh insertion order. The read-segment cache also serves selected
-paths in `equally`, parent reads in `flush`, and reads through `pick` in `extract`.
-`set` and extract's `[n]` mapping syntax retain their own parsing semantics.
+path segments, keyed by the string passed to the shared parser. Both default to
+1024 entries. A cache hit does not refresh insertion order. The segment cache
+serves `pick`, `is`, parent reads in `flush`, and selected paths in `equally`.
+`set` and the final segment of `flush` use the same segment syntax and parse
+without inserting entries into the read cache.
 
 The argument must contain `paths.cache`. A positive safe integer enables caching;
 `null` disables cache reads and writes, parsing paths on every call. Zero,

@@ -44,13 +44,13 @@ when you need an independent copy of supported data.
 
 ## Paths at a glance
 
-| Path | What it does |
-| --- | --- |
-| `user.name` | Access a nested property |
-| `items[0].title` | Access an array item's property |
+| Path                | What it does                    |
+| ------------------- | ------------------------------- |
+| `user.name`         | Access a nested property        |
+| `items[0].title`    | Access an array item's property |
 | `user.{name,email}` | Select several keys with `pick` |
-| `user.{*}` | List keys with `pick` |
-| `items[n].title` | Map array items with `extract` |
+| `user.{*}`          | List keys with `pick`           |
+| `items[n].title`    | Map array items with `extract`  |
 
 A missing path returns `undefined` with `pick`. Selection and array mapping have
 specific uses; see the [path rules](SPEC.md#paths) for the full syntax.
@@ -130,9 +130,13 @@ Use `{ shallow: true }` to visit dictionary entries as whole values:
 ```ts
 import { each } from 'objwalk'
 
-each({ first: { count: 1 }, second: { count: 2 } }, (key, value) => {
-  console.log(key, value.count)
-}, { shallow: true })
+each(
+  { first: { count: 1 }, second: { count: 2 } },
+  (key, value) => {
+    console.log(key, value.count)
+  },
+  { shallow: true }
+)
 // first 1
 // second 2
 ```
@@ -144,9 +148,13 @@ Use `{ metadata: false }` to skip paths and segment arrays when only key/value
 are needed:
 
 ```ts
-each(data, (key, value) => {
-  console.log(key, value)
-}, { metadata: false })
+each(
+  data,
+  (key, value) => {
+    console.log(key, value)
+  },
+  { metadata: false }
+)
 ```
 
 Metadata is enabled by default. Without it, `descend` receives only `{ key, value }`;
@@ -172,11 +180,9 @@ When your callback handles each entry as a whole, use a shallow walk:
 ```ts
 import { map } from 'objwalk'
 
-const counts = map(
-  { editors: ['Natalia'], readers: ['Ada', 'Grace'] },
-  (_key, value) => value.length,
-  { shallow: true }
-)
+const counts = map({ editors: ['Natalia'], readers: ['Ada', 'Grace'] }, (_key, value) => value.length, {
+  shallow: true,
+})
 // { editors: 1, readers: 2 }
 ```
 
@@ -225,20 +231,21 @@ formatting, and an `onError` callback are available through options.
 
 ## API
 
-| Task | Function |
-| --- | --- |
-| Read a value or select keys | [`pick(data, path?, options?)`](SPEC.md#pick) |
-| Write a value by path | [`set(data, path, value)`](SPEC.md#set) |
-| Delete one or several paths | [`flush(data, path)`](SPEC.md#flush) |
-| Reshape data with a mapping | [`extract(source, mapping)`](SPEC.md#extract) |
-| Visit nested values | [`each(data, callback, options?)`](SPEC.md#each) |
-| Transform values while keeping keys | [`map(data, callback, options?)`](SPEC.md#map) |
-| Merge plain objects | [`merge(target, ...sources)`](SPEC.md#merge) |
-| Copy supported values | [`clone(value)`](SPEC.md#clone) |
-| Compare values or selected paths | [`equally(a, b, paths?)`](SPEC.md#equally) |
-| Describe changes between values | [`diff(first, last)`](SPEC.md#diff) |
-| Parse JSON or accept a ready value | [`parse(raw, options?)`](SPEC.md#parse-and-stringify) |
-| Serialize a value as JSON | [`stringify(value, options?)`](SPEC.md#parse-and-stringify) |
+| Task                                             | Function                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| Read a value or select keys                      | [`pick(data, path?, options?)`](SPEC.md#pick)               |
+| Check the type of a value by path                | [`is(data, path, type, options?)`](SPEC.md#is)              |
+| Write a value by path, optionally in strict mode | [`set(data, path, value, options?)`](SPEC.md#set)           |
+| Delete one or several paths                      | [`flush(data, path)`](SPEC.md#flush)                        |
+| Reshape data with a mapping                      | [`extract(source, mapping)`](SPEC.md#extract)               |
+| Visit nested values                              | [`each(data, callback, options?)`](SPEC.md#each)            |
+| Transform values while keeping keys              | [`map(data, callback, options?)`](SPEC.md#map)              |
+| Merge plain objects                              | [`merge(target, ...sources)`](SPEC.md#merge)                |
+| Copy supported values                            | [`clone(value)`](SPEC.md#clone)                             |
+| Compare values or selected paths                 | [`equally(a, b, paths?)`](SPEC.md#equally)                  |
+| Describe changes between values                  | [`diff(first, last)`](SPEC.md#diff)                         |
+| Parse JSON or accept a ready value               | [`parse(raw, options?)`](SPEC.md#parse-and-stringify)       |
+| Serialize a value as JSON                        | [`stringify(value, options?)`](SPEC.md#parse-and-stringify) |
 
 For exact types, mutation rules, and edge cases, use the [full specification](SPEC.md).
 

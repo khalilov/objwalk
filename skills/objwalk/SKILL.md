@@ -24,18 +24,18 @@ import { clone, diff, each, equally, extract, flush, map, merge, parse, pick, se
 
 ## Choose the existing operation
 
-| Need | Function and behaviour |
-| --- | --- |
-| Read a nested value | `pick(data, path, options?)`; unresolved paths return `undefined`. |
-| Write a nested value | `set(data, path, value)`; creates intermediate containers, mutates and returns `data`. |
-| Delete nested properties | `flush(data, path)`; accepts one path or `string[]`, deletes own properties, mutates and returns `data`; missing paths are left unchanged. |
-| Reshape an object | `extract(source, mapping)`; mapping keys are destination paths, values are source paths. |
-| Visit nested values | `each(data, (key, value, path, segments) => { ... }, options?)`; supports objects and arrays, root is excluded by default; returning `false` stops the entire traversal. |
-| Transform nested values | `map(data, (key, value, path) => replacement, options?)`; returns a new array or dictionary with the same keys. |
-| Deep merge | `merge(target, ...sources)`; mutates and returns the target, merges plain objects, replaces arrays and non-plain values. |
-| Deep copy | `clone(value)`; preserves `Date`, `RegExp`, symbol keys, and circular references. |
-| Deep comparison | `equally(a, b, paths?)`; supports `NaN`, `Date`, `RegExp`, and circular references; optional `string[]` compares only selected paths. |
-| Describe changes | `diff(first, last): DiffOperation[]`; returns `set`/`delete` operations, or `[]` when unchanged. |
+| Need                     | Function and behaviour                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Read a nested value      | `pick(data, path, options?)`; unresolved paths return `undefined`.                                                                                                       |
+| Write a nested value     | `set(data, path, value)`; creates intermediate containers, mutates and returns `data`.                                                                                   |
+| Delete nested properties | `flush(data, path)`; accepts one path or `string[]`, deletes own properties, mutates and returns `data`; missing paths are left unchanged.                               |
+| Reshape an object        | `extract(source, mapping)`; mapping keys are destination paths, values are source paths.                                                                                 |
+| Visit nested values      | `each(data, (key, value, path, segments) => { ... }, options?)`; supports objects and arrays, root is excluded by default; returning `false` stops the entire traversal. |
+| Transform nested values  | `map(data, (key, value, path) => replacement, options?)`; returns a new array or dictionary with the same keys.                                                          |
+| Deep merge               | `merge(target, ...sources)`; mutates and returns the target, merges plain objects, replaces arrays and non-plain values.                                                 |
+| Deep copy                | `clone(value)`; preserves `Date`, `RegExp`, symbol keys, and circular references.                                                                                        |
+| Deep comparison          | `equally(a, b, paths?)`; supports `NaN`, `Date`, `RegExp`, and circular references; optional `string[]` compares only selected paths.                                    |
+| Describe changes         | `diff(first, last): DiffOperation[]`; returns `set`/`delete` operations, or `[]` when unchanged.                                                                         |
 
 `set`, `flush`, and `merge` mutate their targets. Use `clone` first only when the task
 requires an independent copy. `each`, `map`, and `diff` do not support circular traversal;
@@ -43,13 +43,13 @@ do not infer that capability from `clone` or `equally`.
 
 ## Paths and reshaping
 
-| Syntax | Use |
-| --- | --- |
-| `user.name` | Nested property. |
-| `items[0].title` | Explicit array index. |
-| `user.{name,email}` | Select several keys with `pick`; a single selected key returns its value. |
-| `user.{*}` | List object keys with `pick`. |
-| `items[n].title` | Map array items in `extract`, with `[n]` in both source and destination paths. |
+| Syntax              | Use                                                                            |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `user.name`         | Nested property.                                                               |
+| `items[0].title`    | Explicit array index.                                                          |
+| `user.{name,email}` | Select several keys with `pick`; a single selected key returns its value.      |
+| `user.{*}`          | List object keys with `pick`.                                                  |
+| `items[n].title`    | Map array items in `extract`, with `[n]` in both source and destination paths. |
 
 `[n]` is an `extract` mapping feature, not a general wildcard for `pick`, `set`, or `flush`.
 An array of source paths in `extract` selects the first result that is not
@@ -164,9 +164,7 @@ Arrays and other values use `equally` and are replaced as a whole when changed.
 New properties are also set as whole values. The public `DiffOperation` type is:
 
 ```ts
-type DiffOperation =
-  | { type: 'set'; path: string[]; value: unknown }
-  | { type: 'delete'; path: string[] }
+type DiffOperation = { type: 'set'; path: string[]; value: unknown } | { type: 'delete'; path: string[] }
 ```
 
 Paths contain literal keys; `[]` replaces the root. Do not join them with `.` to
