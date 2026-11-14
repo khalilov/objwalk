@@ -1,8 +1,6 @@
 export type WalkKey = string | number
 
-export type DiffOperation =
-  | { type: 'set'; path: string[]; value: unknown }
-  | { type: 'delete'; path: string[] }
+export type DiffOperation = { type: 'set'; path: string[]; value: unknown } | { type: 'delete'; path: string[] }
 
 export type PickOptions = {
   inherited?: boolean
@@ -20,4 +18,31 @@ export type StringifyOptions = {
   onError?: (error: unknown) => void
   replacer?: ParseOptions['reviver'] | Parameters<typeof JSON.stringify>[1]
   space?: string | number
+}
+
+export type SetOptions = {
+  strict?: boolean
+}
+
+export type ValueType =
+  | 'undefined'
+  | 'boolean'
+  | 'number'
+  | 'bigint'
+  | 'string'
+  | 'symbol'
+  | 'function'
+  | 'object'
+  | 'null'
+  | 'array'
+
+export type IsDiagnostic = {
+  path: string
+  expected: ValueType
+  actual: ValueType | 'missing'
+  reason: 'missing' | 'undefined' | 'type-mismatch'
+}
+
+export type IsOptions = {
+  onMismatch?: (diagnostic: IsDiagnostic) => void
 }

@@ -1,6 +1,7 @@
 import { each } from './each'
 import { getValueByPath } from './helpers/getValueByPath'
 import { getValueByKey } from './helpers/getValueByKey'
+import { parsePathSegment } from './helpers/parsePathSegment'
 import { type ObjwalkObject } from './pick'
 
 export const flush = (data: ObjwalkObject = {}, path: string | string[]): ObjwalkObject => {
@@ -8,22 +9,23 @@ export const flush = (data: ObjwalkObject = {}, path: string | string[]): Objwal
 
   each(paths, (_key, path: string) => {
     if (path.length > 0) {
-      const keys = path.split('.')
-      const lastKey = keys.pop() ?? ''
-      const match = lastKey.match(/^(\w+)\[(\d+)\]$/)
-      let parent = getValueByPath(data, keys.join('.'), { inherited: false })
-      let key = lastKey
+      const separator = path.lastIndexOf('.')
+      const segment = parsePathSegment(path.slice(separator + 1))
+      let parent = getValueByPath(data, path.slice(0, Math.max(0, separator)), { inherited: false })
+      let lastKey: string
 
-      if (match) {
-        const [, arrayKey, index] = match
-        const array = getValueByKey(parent, arrayKey, { inherited: false })
+      if (typeof segment === 'string') {
+        lastKey = segment
+      } else {
+        const { key, index } = segment
+        const array = getValueByKey(parent, key, { inherited: false })
 
         parent = Array.isArray(array) ? array : undefined
-        key = index
+        lastKey = index
       }
 
-      if (parent !== null && typeof parent === 'object' && Object.hasOwn(parent, key)) {
-        delete parent[key]
+      if (parent !== null && typeof parent === 'object' && Object.hasOwn(parent, lastKey)) {
+        delete parent[lastKey]
       }
     }
   })

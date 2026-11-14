@@ -8,4 +8,4 @@ declare global {
   var objwalk: ObjwalkConfig | undefined
 }
 
-export const settings = globalThis.objwalk ??= { paths: { cache: 1024 } }
+export const settings: ObjwalkConfig = (globalThis.objwalk ??= { paths: { cache: 1024 } })

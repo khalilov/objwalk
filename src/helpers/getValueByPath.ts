@@ -1,43 +1,10 @@
-import { settings } from '../settings'
 import { type PickOptions } from '../types'
 import { getValueByKey } from './getValueByKey'
+import { parsePath } from './parsePath'
 
-type PathSegment = string | { key: string; index: string }
-
-const arraySegmentRegex = /^(\w+)\[(\d+)\]$/
-const paths = new Map<string, PathSegment[]>()
-
-export const getValueByPath = (
-  obj: any,
-  path: string,
-  options: PickOptions = {}
-): any => {
-  const { paths: { cache } } = settings
-  let segments: PathSegment[] | undefined
-
+export const getValueByPath = (obj: any, path: string, options: PickOptions = {}): any => {
   if (path.length > 0) {
-    segments = cache === null ? undefined : paths.get(path)
-    if (segments === undefined) {
-      segments = path.split('.').map((current) => {
-        const match = current.match(arraySegmentRegex)
-
-        if (match) {
-          const [, key, index] = match
-
-          return { key, index }
-        }
-
-        return current
-      })
-      if (cache !== null) {
-        while (paths.size >= cache) {
-          paths.delete(paths.keys().next().value!)
-        }
-        paths.set(path, segments)
-      }
-    }
-
-    return segments.reduce((result: any, segment) => {
+    return parsePath(path).reduce((result: any, segment) => {
       if (result !== null && result !== undefined) {
         if (typeof segment === 'string') {
           return getValueByKey(result, segment, options)

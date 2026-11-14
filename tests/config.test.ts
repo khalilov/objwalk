@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { config, pick } from '../src/index'
+import { config, flush, pick, set } from '../src/index'
 import { getValueByPath } from '../src/helpers/getValueByPath'
 
 afterEach(() => {
@@ -61,6 +61,20 @@ describe('config', () => {
     for (let index = 0; index < 2048; index += 1) {
       expect(pick(source, `configured${index}`)).toBe(index)
     }
+    expect(match).not.toHaveBeenCalled()
+  })
+
+  it('keeps cached reads when writing or deleting root keys', () => {
+    const data = { cachedRead: 1 }
+    const match = vi.spyOn(String.prototype, 'match')
+
+    config({ paths: { cache: 1 } })
+    expect(pick(data, 'cachedRead')).toBe(1)
+    set(data, 'temporary', 2)
+    flush(data, 'temporary')
+
+    match.mockClear()
+    expect(pick(data, 'cachedRead')).toBe(1)
     expect(match).not.toHaveBeenCalled()
   })
 

@@ -1,60 +1,58 @@
+import { parsePathSegment } from './helpers/parsePathSegment'
+import { setStrict } from './helpers/setStrict'
+import { type SetOptions } from './types'
+
 export type ObjwalkObject = Record<string, any>
 
-type ParsedPathSegment = {
-  key: string
-  isArray: boolean
-  index: number
-}
-
-const parseArrayPathSegment = (key: string): ParsedPathSegment => {
-  const matches = key.match(/^(\w+)\[(\d+)\]$/)
-
-  if (matches) {
-    return {
-      key: matches[1],
-      isArray: true,
-      index: parseInt(matches[2], 10),
-    }
-  }
-
-  return { key, isArray: false, index: -1 }
-}
-
-export const set = (data: ObjwalkObject = {}, path: string, value: any): ObjwalkObject => {
-  const keys = path.split('.')
+export const set = (
+  data: ObjwalkObject = {},
+  path: string,
+  value: any,
+  { strict = false }: SetOptions = {}
+): ObjwalkObject => {
+  const segments = path.split('.')
   let current = data
 
-  for (let i = 0; i < keys.length; i++) {
-    const { key, isArray, index } = parseArrayPathSegment(keys[i])
-    const isLastKey = i === keys.length - 1
+  if (strict) {
+    setStrict(data, segments.map(parsePathSegment), value)
+    return data
+  }
 
-    if (isArray) {
-      if (!current[key] || !Array.isArray(current[key])) {
+  for (let i = 0; i < segments.length; i++) {
+    const segment = parsePathSegment(segments[i])
+    const isLastKey = i === segments.length - 1
+
+    if (typeof segment === 'string') {
+      if (isLastKey) {
+        current[segment] = value
+      } else {
+        if (Boolean(current[segment]) === false || typeof current[segment] !== 'object') {
+          current[segment] = {}
+        }
+
+        current = current[segment]
+      }
+    } else {
+      const { key, index } = segment
+      const arrayIndex = parseInt(index, 10)
+
+      if (Boolean(current[key]) === false || Array.isArray(current[key]) === false) {
         current[key] = []
       }
 
-      if (index >= current[key].length) {
-        current[key].length = index + 1
-      }
-
-      if (!isLastKey && current[key][index] === undefined) {
-        current[key][index] = {}
+      if (arrayIndex >= current[key].length) {
+        current[key].length = arrayIndex + 1
       }
 
       if (isLastKey) {
-        current[key][index] = value
-        break
-      }
+        current[key][arrayIndex] = value
+      } else {
+        if (current[key][arrayIndex] === undefined) {
+          current[key][arrayIndex] = {}
+        }
 
-      current = current[key][index]
-    } else if (!isLastKey) {
-      if (!current[key] || typeof current[key] !== 'object') {
-        current[key] = {}
+        current = current[key][arrayIndex]
       }
-
-      current = current[key]
-    } else {
-      current[key] = value
     }
   }
 
