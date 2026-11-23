@@ -2,25 +2,7 @@ import { walkArrayValues } from './helpers/walkArrayValues'
 import { walkArray } from './helpers/walkArray'
 import { createPath } from './helpers/createPath'
 import { isWalkable } from './helpers/isWalkable'
-import { type WalkKey } from './types'
-
-export type EachCallback<TKey extends WalkKey | undefined = WalkKey, TValue = any, TMetadata extends boolean = true> = (
-  key: TKey,
-  value: TValue,
-  ...metadata: TMetadata extends true ? [path: string, segments: WalkKey[]] : []
-) => unknown
-
-export type EachEntry<TMetadata extends boolean = true> = {
-  key: WalkKey | undefined
-  value: any
-} & (TMetadata extends true ? { path: string; segments: WalkKey[] } : {})
-
-export type EachOptions<TMetadata extends boolean = true> = {
-  metadata?: TMetadata
-  root?: boolean
-  shallow?: boolean
-  descend?: (entry: EachEntry<TMetadata>) => boolean
-} & (TMetadata extends true ? { metadata?: true } : { metadata: false })
+import { type EachCallback, type EachOptions, type WalkKey } from './types'
 
 type DictionaryValue<TData> = TData extends unknown ? TData[keyof TData] : never
 

@@ -1,8 +1,7 @@
 import { each } from './each'
-import { pick, type ObjwalkObject } from './pick'
+import { pick } from './pick'
+import { type ExtractMapping, type ObjwalkObject } from './types'
 import { set } from './set'
-
-export type ExtractMapping = Record<string, string | string[]>
 
 const mapArrayItems = (
   destinationPath: string,

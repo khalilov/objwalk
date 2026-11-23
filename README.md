@@ -267,3 +267,15 @@ config({ paths: { cache: null } }) // Disable both path caches
 Each FIFO path cache defaults to 1024 entries. Set a positive safe integer to
 resize them or `null` to disable caching. Settings live in `globalThis.objwalk`.
 See [configuration details](SPEC.md#config) for validation, sharing and retention.
+
+## Trace operations
+
+```ts
+import { config, set } from 'objwalk'
+
+config({ trace: ({ method, duration }) => console.debug(method, duration) })
+set({}, 'profile.name', 'Ada')
+config({ trace: null })
+```
+
+The callback receives the public method name and elapsed milliseconds.

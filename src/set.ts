@@ -1,8 +1,6 @@
 import { parsePathSegment } from './helpers/parsePathSegment'
 import { setStrict } from './helpers/setStrict'
-import { type SetOptions } from './types'
-
-export type ObjwalkObject = Record<string, any>
+import { type ObjwalkObject, type SetOptions } from './types'
 
 export const set = (
   data: ObjwalkObject = {},

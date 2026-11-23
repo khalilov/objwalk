@@ -1,11 +1,7 @@
-export type ObjwalkConfig = {
-  paths: {
-    cache: number | null
-  }
-}
+import { type ObjwalkSettings } from './types'
 
 declare global {
-  var objwalk: ObjwalkConfig | undefined
+  var objwalk: ObjwalkSettings | undefined
 }
 
-export const settings: ObjwalkConfig = (globalThis.objwalk ??= { paths: { cache: 1024 } })
+export const settings: ObjwalkSettings = (globalThis.objwalk ??= { paths: { cache: 1024 } })

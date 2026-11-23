@@ -4,7 +4,7 @@ import { config, flush, pick, set } from '../src/index'
 import { getValueByPath } from '../src/helpers/getValueByPath'
 
 afterEach(() => {
-  config({ paths: { cache: 1024 } })
+  config({ paths: { cache: 1024 }, trace: null })
   vi.restoreAllMocks()
 })
 
@@ -13,6 +13,26 @@ describe('config', () => {
     config({ paths: { cache: 4096 } })
 
     expect(globalThis.objwalk).toEqual({ paths: { cache: 4096 } })
+  })
+
+  it('traces public operations, preserves cache settings, and can disable tracing', () => {
+    const data: { value?: number } = {}
+    const trace = vi.fn(() => {
+      pick(data, 'value')
+    })
+
+    config({ paths: { cache: 4096 } })
+    config({ trace })
+    expect(set(data, 'value', 7)).toBe(data)
+    expect(pick(data, 'value')).toBe(7)
+    expect(trace.mock.calls).toHaveLength(2)
+    expect(trace).toHaveBeenNthCalledWith(1, { method: 'set', duration: expect.any(Number) })
+    expect(trace).toHaveBeenNthCalledWith(2, { method: 'pick', duration: expect.any(Number) })
+    expect(globalThis.objwalk?.paths.cache).toBe(4096)
+
+    config({ trace: null })
+    flush(data, 'value')
+    expect(trace.mock.calls).toHaveLength(2)
   })
 
   it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('rejects an invalid cache limit: %s', (cache) => {

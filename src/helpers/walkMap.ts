@@ -1,5 +1,4 @@
-import { type MapCallback, type MapOptions } from '../map'
-import { type WalkKey } from '../types'
+import { type MapCallback, type MapOptions, type WalkKey } from '../types'
 import { createPath } from './createPath'
 import { isPlainObject } from './isPlainObject'
 

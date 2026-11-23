@@ -1,8 +1,7 @@
 import { each } from './each'
 import { equally } from './equally'
 import { isPlainObject } from './helpers/isPlainObject'
-import { type ObjwalkObject } from './pick'
-import { type DiffOperation } from './types'
+import { type ObjwalkObject, type DiffOperation } from './types'
 
 type DiffFrame = {
   first: ObjwalkObject

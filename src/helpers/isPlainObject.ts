@@ -1,4 +1,4 @@
-import { type ObjwalkObject } from '../pick'
+import { type ObjwalkObject } from '../types'
 
 export const isPlainObject = (value: unknown): value is ObjwalkObject => {
   if (value !== null && typeof value === 'object') {

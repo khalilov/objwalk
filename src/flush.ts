@@ -2,7 +2,7 @@ import { each } from './each'
 import { getValueByPath } from './helpers/getValueByPath'
 import { getValueByKey } from './helpers/getValueByKey'
 import { parsePathSegment } from './helpers/parsePathSegment'
-import { type ObjwalkObject } from './pick'
+import { type ObjwalkObject } from './types'
 
 export const flush = (data: ObjwalkObject = {}, path: string | string[]): ObjwalkObject => {
   const paths = Array.isArray(path) ? path : [path]

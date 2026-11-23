@@ -1,5 +1,5 @@
 import { each } from './each'
-import { type ObjwalkObject } from './pick'
+import { type ObjwalkObject } from './types'
 import { isPlainObject } from './helpers/isPlainObject'
 
 const unsafeKeys = new Set(['__proto__', 'constructor', 'prototype'])

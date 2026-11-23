@@ -2,9 +2,7 @@ import { settings } from './settings'
 import { getValueByKey } from './helpers/getValueByKey'
 import { getValueByPath } from './helpers/getValueByPath'
 import { parsePathSelection, type PathSelection } from './helpers/parsePathSelection'
-import { type PickOptions } from './types'
-
-export type ObjwalkObject = Record<string, any>
+import { type ObjwalkObject, type PickOptions } from './types'
 
 const selections = new Map<string, PathSelection>()
 

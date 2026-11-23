@@ -1,18 +1,6 @@
-import { type EachOptions } from './each'
 import { createPath } from './helpers/createPath'
 import { walkMap } from './helpers/walkMap'
-import { type WalkKey } from './types'
-
-export type MapCallback<TResult = unknown, TKey extends WalkKey = WalkKey, TValue = any> = (
-  key: TKey,
-  value: TValue,
-  path: string
-) => TResult
-
-export type MapOptions = {
-  descend?: EachOptions['descend']
-  shallow?: boolean
-}
+import { type MapCallback, type MapOptions } from './types'
 
 type Map = {
   <TResult, TValue = any>(

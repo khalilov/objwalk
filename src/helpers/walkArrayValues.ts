@@ -1,5 +1,4 @@
-import { type EachCallback, type EachOptions } from '../each'
-import { type WalkKey } from '../types'
+import { type EachCallback, type EachOptions, type WalkKey } from '../types'
 import { isWalkable } from './isWalkable'
 
 export const walkArrayValues = (

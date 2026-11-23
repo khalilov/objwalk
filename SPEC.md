@@ -557,9 +557,10 @@ CommonJS, and declarations; `npm run pack:check` inspects the npm package conten
 
 ```ts
 type ObjwalkConfig = {
-  paths: {
+  paths?: {
     cache: number | null
   }
+  trace?: ((entry: ObjwalkTraceEntry) => void) | null
 }
 
 config(options: ObjwalkConfig): void
@@ -573,7 +574,7 @@ serves `pick`, `is`, parent reads in `flush`, and selected paths in `equally`.
 `set` and the final segment of `flush` use the same segment syntax and parse
 without inserting entries into the read cache.
 
-The argument must contain `paths.cache`. A positive safe integer enables caching;
+When supplied, `paths.cache` must be a positive safe integer or `null`. A positive limit enables caching;
 `null` disables cache reads and writes, parsing paths on every call. Zero,
 negative or fractional numbers, `NaN`, infinities and other invalid values throw
 `RangeError` without changing the setting. There is no unlimited mode.
@@ -582,6 +583,14 @@ Changing configuration does not clear either cache. Disabled caches retain their
 existing entries, which can be reused when a numeric limit is restored. Reducing
 the limit trims each cache before its next insertion; hits alone do not trim it.
 Increasing the limit preserves existing entries.
+
+Set `trace` to a callback to receive `{ method, duration }` after each public
+operation, including when it throws. Duration is elapsed milliseconds at the
+clock’s available precision. It includes work done by the operation and excludes
+the callback. Calls made inside the callback and internal operations
+are not reported as separate events. A throwing callback leaves the operation's
+result or error intact. Use `trace: null` to disable tracing. Omitted settings
+retain their previous values.
 
 Settings live in `globalThis.objwalk` (`window.objwalk` in browsers). Package
 instances in the same JavaScript realm reuse that object, but maintain separate

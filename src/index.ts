@@ -1,17 +1,37 @@
+import * as api from './api'
+import { trace } from './helpers/trace'
 export { config } from './config'
-export { type ObjwalkConfig } from './settings'
-export { type DiffOperation, type ParseOptions, type PickOptions, type StringifyOptions, type WalkKey } from './types'
-export { each, type EachCallback, type EachEntry, type EachOptions } from './each'
-export { extract, type ExtractMapping } from './extract'
-export { map, type MapCallback, type MapOptions } from './map'
-export { merge } from './merge'
-export { pick, type ObjwalkObject } from './pick'
-export { set } from './set'
-export { is } from './is'
-export { type IsDiagnostic, type IsOptions, type SetOptions, type ValueType } from './types'
-export { flush } from './flush'
-export { equally } from './equally'
-export { diff } from './diff'
-export { clone } from './clone'
-export { parse } from './parse'
-export { stringify } from './stringify'
+export {
+  type DiffOperation,
+  type EachCallback,
+  type EachEntry,
+  type EachOptions,
+  type ExtractMapping,
+  type IsDiagnostic,
+  type IsOptions,
+  type MapCallback,
+  type MapOptions,
+  type ObjwalkConfig,
+  type ObjwalkObject,
+  type ObjwalkTraceEntry,
+  type ParseOptions,
+  type PickOptions,
+  type SetOptions,
+  type StringifyOptions,
+  type ValueType,
+  type WalkKey,
+} from './types'
+
+export const each = trace('each', api.each)
+export const extract = trace('extract', api.extract)
+export const map = trace('map', api.map)
+export const merge = trace('merge', api.merge)
+export const pick = trace('pick', api.pick)
+export const set = trace('set', api.set)
+export const is = trace('is', api.is)
+export const flush = trace('flush', api.flush)
+export const equally = trace('equally', api.equally)
+export const diff = trace('diff', api.diff)
+export const clone = trace('clone', api.clone)
+export const parse = trace('parse', api.parse)
+export const stringify = trace('stringify', api.stringify)
