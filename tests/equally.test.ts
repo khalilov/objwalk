@@ -1,10 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
-import { equally } from '../src/index'
+import { equally, type EnumerableOptions } from '../src/index'
 
 describe('equally', () => {
-  it('exports the optional path-list signature', () => {
-    expectTypeOf(equally).parameters.toEqualTypeOf<[a: unknown, b: unknown, paths?: string[]]>()
+  it('exports the optional path-list or options signature', () => {
+    expectTypeOf(equally).parameters.toEqualTypeOf<[
+      a: unknown,
+      b: unknown,
+      pathsOrOptions?: string[] | EnumerableOptions,
+    ]>()
     expectTypeOf(equally).returns.toEqualTypeOf<boolean>()
   })
 

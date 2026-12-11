@@ -37,6 +37,9 @@ import { clone, diff, each, equally, extract, flush, map, merge, parse, pick, se
 | Deep comparison          | `equally(a, b, paths?)`; supports `NaN`, `Date`, `RegExp`, and circular references; optional `string[]` compares only selected paths.                                    |
 | Describe changes         | `diff(first, last): DiffOperation[]`; returns `set`/`delete` operations, or `[]` when unchanged.                                                                         |
 
+Pass `{ enumerable: true }` to `clone` or `equally` for recursive traversal
+of own enumerable string keys only. Use the same mode for snapshots and comparisons.
+
 `set`, `flush`, and `merge` mutate their targets. Use `clone` first only when the task
 requires an independent copy. `each`, `map`, and `diff` do not support circular traversal;
 do not infer that capability from `clone` or `equally`.

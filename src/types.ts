@@ -1,3 +1,5 @@
+export type EnumerableOptions = { enumerable?: boolean }
+
 export type WalkKey = string | number
 
 export type DiffOperation = { type: 'set'; path: string[]; value: unknown } | { type: 'delete'; path: string[] }

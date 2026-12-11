@@ -425,7 +425,7 @@ source's entry collection.
 
 ## clone
 
-`clone<T>(value: T): T` returns primitive values and functions unchanged. Arrays
+`clone<T>(value: T, options?: { enumerable?: boolean }): T` returns primitive values and functions unchanged. Arrays
 and ordinary object properties are recursively copied with a reference store,
 preserving their shared references and circular links within the copied graph.
 
@@ -441,11 +441,17 @@ preserving their shared references and circular links within the copied graph.
   class invariants. The generic return type does not guarantee preservation of
   those runtime capabilities.
 
+With `{ enumerable: true }`, arrays and other objects recurse through own
+enumerable string keys only. Arrays retain their length and holes. The rules
+for `Date` and `RegExp` are unchanged. Omitting the option or passing
+`{ enumerable: false }` uses the default behavior.
+
 Property access errors propagate. The implementation does not assign to the source.
 
 ## equally
 
-`equally(a: unknown, b: unknown, paths?: string[]): boolean` performs deep comparison.
+`equally(a: unknown, b: unknown, pathsOrOptions?: string[] | { enumerable?: boolean }): boolean`
+performs deep comparison.
 Omitting `paths`, or passing `undefined`, compares the whole values. Providing a
 path list compares only the selected values; all must match. An empty list returns
 `true`, holes are skipped, and comparison stops at the first mismatch. Unselected
@@ -475,6 +481,12 @@ For whole values or each selected value:
   are not compared. Accessors are evaluated.
 - Previously visited object pairs allow circular graphs to terminate; alias
   identity across otherwise equal object graphs is not required.
+
+Pass `{ enumerable: true }` to compare the whole values using only own
+enumerable string keys at every level. Array lengths still count, and a hole
+and an enumerable index containing `undefined` are distinct. The rules for
+`Date` and `RegExp` are unchanged. Omitting the option or passing
+`{ enumerable: false }` uses the default behavior.
 
 There is no specialized comparison of collection internal state such as `Map`
 or `Set` entries. The same rules apply to whole-value and selected-path comparisons.

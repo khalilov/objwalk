@@ -1,4 +1,9 @@
-export const deepEqual = (x: unknown, y: unknown, store: WeakMap<object, WeakSet<object>>): boolean => {
+export const deepEqual = (
+  x: unknown,
+  y: unknown,
+  store: WeakMap<object, WeakSet<object>>,
+  enumerable = false
+): boolean => {
   if (x === y || (Number.isNaN(x) && Number.isNaN(y))) {
     return true
   }
@@ -23,6 +28,21 @@ export const deepEqual = (x: unknown, y: unknown, store: WeakMap<object, WeakSet
 
     if (x instanceof RegExp || y instanceof RegExp) {
       return x instanceof RegExp && y instanceof RegExp && x.toString() === y.toString()
+    }
+
+    if (enumerable && Array.isArray(x) === Array.isArray(y)) {
+      const keysX = Object.keys(x)
+      const keysY = Object.keys(y)
+
+      return (
+        (Array.isArray(x) === false || (Array.isArray(y) && x.length === y.length)) &&
+        keysX.length === keysY.length &&
+        keysX.every(
+          (key) =>
+            Object.prototype.propertyIsEnumerable.call(y, key) &&
+            deepEqual((x as Record<string, unknown>)[key], (y as Record<string, unknown>)[key], store, enumerable)
+        )
+      )
     }
 
     if (Array.isArray(x) && Array.isArray(y)) {

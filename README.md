@@ -101,6 +101,9 @@ diff(before, after)
 // ]
 ```
 
+Pass `{ enumerable: true }` to `clone(value, options)` and
+`equally(a, b, options)` to recursively skip non-enumerable properties and symbols.
+
 `equally` supports `NaN`, `Date`, `RegExp`, and circular references. `diff` returns
 changes without applying them; its paths are arrays of literal keys, and changed
 arrays are replaced as a whole. Its inputs must be acyclic.

@@ -6,6 +6,7 @@ export {
   type EachCallback,
   type EachEntry,
   type EachOptions,
+  type EnumerableOptions,
   type ExtractMapping,
   type IsDiagnostic,
   type IsOptions,
@@ -22,16 +23,16 @@ export {
   type WalkKey,
 } from './types'
 
-export const each = trace('each', api.each)
-export const extract = trace('extract', api.extract)
-export const map = trace('map', api.map)
-export const merge = trace('merge', api.merge)
-export const pick = trace('pick', api.pick)
-export const set = trace('set', api.set)
-export const is = trace('is', api.is)
-export const flush = trace('flush', api.flush)
-export const equally = trace('equally', api.equally)
-export const diff = trace('diff', api.diff)
-export const clone = trace('clone', api.clone)
-export const parse = trace('parse', api.parse)
-export const stringify = trace('stringify', api.stringify)
+export const each = /* @__PURE__ */ trace('each', api.each)
+export const extract = /* @__PURE__ */ trace('extract', api.extract)
+export const map = /* @__PURE__ */ trace('map', api.map)
+export const merge = /* @__PURE__ */ trace('merge', api.merge)
+export const pick = /* @__PURE__ */ trace('pick', api.pick)
+export const set = /* @__PURE__ */ trace('set', api.set)
+export const is = /* @__PURE__ */ trace('is', api.is)
+export const flush = /* @__PURE__ */ trace('flush', api.flush)
+export const equally = /* @__PURE__ */ trace('equally', api.equally)
+export const diff = /* @__PURE__ */ trace('diff', api.diff)
+export const clone = /* @__PURE__ */ trace('clone', api.clone)
+export const parse = /* @__PURE__ */ trace('parse', api.parse)
+export const stringify = /* @__PURE__ */ trace('stringify', api.stringify)
